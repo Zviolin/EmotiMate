@@ -1,0 +1,50 @@
+# EmotiMate Docker Compose 配置
+# 整合前端和后端服务
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: EmotiMate-backend
+    ports:
+      - "8081:8081"
+    volumes:
+      # 挂载 VRM 模型文件目录
+      - ./python_server/assets/VRM:/app/core/assets/VRM
+      # 挂载输出目录
+      - ./python_server/output:/app/output
+      # 挂载配置目录
+      - ./python_server/config:/app/config
+      # 挂载会话目录
+      - ./python_server/core/config/sessions:/app/core/config/sessions
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - PYTHONUNBUFFERED=1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - EmotiMate-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: EmotiMate-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - EmotiMate-network
+    restart: unless-stopped
+
+networks:
+  EmotiMate-network:
+    driver: bridge

@@ -1,0 +1,59 @@
+# VRM Model Server Dockerfile
+# 使用 Python 直接安装依赖
+
+FROM docker.m.daocloud.io/nvidia/cuda:12.4.0-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+ENV CUDA_VISIBLE_DEVICES=0
+
+# 设置代理环境变量（使用系统代理）
+ENV HTTP_PROXY="${HTTP_PROXY:-}"
+ENV HTTPS_PROXY="${HTTPS_PROXY:-}"
+ENV http_proxy="${http_proxy:-}"
+ENV https_proxy="${https_proxy:-}"
+
+# 安装系统依赖和 Python（使用清华镜像源）
+RUN sed -i 's|http://archive.ubuntu.com|https://mirrors.tuna.tsinghua.edu.cn/ubuntu|g' /etc/apt/sources.list && \
+    apt-get update && apt-get install -y --fix-missing \
+    wget \
+    curl \
+    git \
+    build-essential \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    portaudio19-dev \
+    python3.10 \
+    python3-pip \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -sf /usr/bin/python3.10 /usr/bin/python
+
+WORKDIR /app
+
+# 安装 PyTorch（RTX 5060 需要 Nightly cu129 版本）
+RUN pip install --no-cache-dir --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu129
+
+# 复制统一的依赖文件
+COPY python_server/requirements.txt /app/requirements.txt
+
+# 安装其他依赖
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+# 复制应用代码
+COPY python_server/ /app/
+
+# 创建必要的目录
+RUN mkdir -p /app/output /app/core/assets/VRM
+
+# 设置工作目录
+WORKDIR /app
+
+# 暴露端口
+EXPOSE 8081
+
+# 启动命令
+CMD ["python", "-u", "app.py"]
