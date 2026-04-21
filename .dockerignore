@@ -1,0 +1,56 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*.egg-info
+.eggs
+dist
+build
+*.egg
+
+# 虚拟环境
+venv
+env
+.venv
+.env
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# 测试
+*.test
+.pytest_cache
+htmlcov
+
+# 文档
+*.md
+docs
+
+# Node
+node_modules
+npm-debug.log
+yarn-error.log
+
+# 临时文件
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
+
+# 模型文件（不需要的预训练模型）
+python_server/models/FDM/LAM_Audio2Expression-main/pretrained_models
+python_server/models/ASR/models/large-v3/.cache
+
+# 会话配置
+python_server/config/sessions/*.json
+python_server/core/config/sessions/*.json
+
+# 日志
+*.log
+logs
