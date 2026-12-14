@@ -1,0 +1,11 @@
+# 视觉情感可选依赖（赛题注明"不强制，可作为加分项"）
+#
+# 默认不装：deepface 会拉进 tensorflow（约 2GB），镜像体积翻三倍。
+# 需要视觉情感功能时：
+#   pip install -r requirements-vision.txt
+#   docker build --build-arg WITH_VISION=1 ...
+#
+# 未安装时 /api/vision/* 返回 503，其余功能不受影响（见 ml/vision.py 的降级逻辑）。
+
+deepface==0.0.99
+tf-keras==2.20.1

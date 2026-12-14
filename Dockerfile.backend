@@ -39,26 +39,39 @@ ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
     PIP_RETRIES=10 \
     PIP_DEFAULT_TIMEOUT=300
 
-# PyTorch 单独一层。
+# PyTorch。
 #
-# 注意：PyPI / 清华源上的 torch 2.6.0 manylinux wheel 会连带安装
-# nvidia-cudnn-cu12 等约 2GB 的 CUDA 依赖。要纯 CPU 版必须用 PyTorch 官方源。
-#   官方 CPU 源：约 180MB，无 CUDA 依赖（推荐用于 Docker 验证）
-#   官方 CUDA 源：约 2.5GB，需要 GPU
+# 国内到 PyTorch 官方源不稳定（178MB 常中途断连导致哈希校验失败），
+# 因此优先使用预下载的 wheel：
+#   python tools/fetch_torch.py       # 分段并行下载到 .docker-cache/
 #
-# 切换方式：
-#   docker build --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124 \
-#                -f Dockerfile.backend -t emotimate-backend:2.0.0-gpu .
+# 没有预下载时回退到在线安装：
+#   docker build --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124 ...  # GPU 版
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 ARG TORCH_VERSION=2.6.0
 
-RUN pip install --no-cache-dir --timeout 600 --retries 10 \
-        "torch==${TORCH_VERSION}" \
-        --index-url ${TORCH_INDEX}
+COPY .docker-cache/ /tmp/wheels/
+RUN WHEEL=$(ls /tmp/wheels/torch-*.whl 2>/dev/null | head -1) && \
+    if [ -n "$WHEEL" ]; then \
+        echo "使用预下载 wheel: $WHEEL" && \
+        pip install --no-cache-dir "$WHEEL"; \
+    else \
+        echo "未找到预下载 wheel，在线安装 torch" && \
+        pip install --no-cache-dir --timeout 600 --retries 10 \
+            "torch==${TORCH_VERSION}" --index-url ${TORCH_INDEX}; \
+    fi
 
 # 其余依赖
 COPY python_server/requirements.txt /app/requirements.txt
+COPY python_server/requirements-vision.txt /app/requirements-vision.txt
 RUN pip install --no-cache-dir -r /app/requirements.txt
+
+# 视觉情感（可选）。赛题注明不强制，但会拉进 tensorflow 约 2GB。
+#   docker build --build-arg WITH_VISION=1 ...
+ARG WITH_VISION=0
+RUN if [ "$WITH_VISION" = "1" ]; then \
+        pip install --no-cache-dir -r /app/requirements-vision.txt; \
+    fi
 
 # 应用代码
 COPY python_server/ /app/

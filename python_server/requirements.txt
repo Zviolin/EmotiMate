@@ -18,12 +18,10 @@ faster-whisper==1.2.1
 # --- 语音合成 ---
 edge-tts==7.4.2
 
-# --- 视觉情感 ---
-deepface==0.0.99
+# --- 视觉情感基础（opencv 用于图像解码，必需）---
 opencv-python==4.11.0.86
 Pillow==11.3.0
-# deepface -> retinaface 需要（tensorflow 2.16+ 必须显式装）
-tf-keras==2.20.1
+# deepface 及其 tensorflow 依赖见 requirements-vision.txt（可选，体积约 2GB）
 
 # --- 面部驱动（FDM）---
 librosa==0.11.0
