@@ -40,7 +40,7 @@ const EMPTY_CONFIG: NewLLMConfig = {
 
 const PRIMARY_BTN = {
   padding: '10px 20px',
-  background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
+  background: '#e67e22',
   color: '#fff',
   border: 'none',
   borderRadius: 10,
@@ -128,7 +128,7 @@ export function ApiTab({
                 onClick={onAdd}
                 style={{
                   padding: '8px 16px',
-                  background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
+                  background: '#e67e22',
                   color: '#fff',
                   border: 'none',
                   borderRadius: 8,

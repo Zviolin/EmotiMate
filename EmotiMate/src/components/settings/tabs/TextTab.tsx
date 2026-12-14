@@ -44,7 +44,7 @@ export function TextTab({
             onClick={onSave}
             style={{
               padding: '10px 20px',
-              background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
+              background: '#e67e22',
               color: '#fff',
               border: 'none',
               borderRadius: 10,

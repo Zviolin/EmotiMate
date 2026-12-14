@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { X, Globe, Key, Mic, MessageCircle, User, Type, Upload, Trash2, Save, Plus } from 'lucide-react';
+import { toast } from '../ui/Toast';
 import { BubbleTab } from './tabs/BubbleTab';
 import { TextTab } from './tabs/TextTab';
 import { CameraTab } from './tabs/CameraTab';
@@ -12,6 +13,16 @@ import { ModelTab } from './tabs/ModelTab';
 import { useAudioStore } from '../../hooks/useAudioStore';
 import { useEmotionStore } from '../../hooks/useEmotionStore';
 import { useUIStore } from '../../hooks/useUIStore';
+
+/** 后端可能返回 {success} 或 {code:'ok',data:{success}}，统一判断。 */
+function isOk(data: unknown): boolean {
+  if (!data || typeof data !== 'object') return false;
+  const d = data as Record<string, unknown>;
+  if (d.success === true) return true;
+  if (d.code === 'ok') return true;
+  const inner = d.data as Record<string, unknown> | undefined;
+  return inner?.success === true;
+}
 
 type SettingsSubType = 'knowledge' | 'api' | 'voice' | 'bubble' | 'model' | 'camera' | 'text';
 
@@ -155,7 +166,7 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         body: JSON.stringify(newLLMConfig),
       });
       const data = await res.json();
-      if (data.success) {
+      if (isOk(data)) {
         await loadConfigs();
         setIsAddingLLM(false);
         setNewLLMConfig({
@@ -168,10 +179,10 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
           timeout: 30
         });
       } else {
-        alert(data.error || '添加失败');
+        toast(data.error || '添加失败', 'error');
       }
     } catch (err) {
-      alert('添加失败');
+      toast('添加失败', 'error');
     }
   };
 
@@ -184,13 +195,13 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         body: JSON.stringify({ name }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (isOk(data)) {
         await loadConfigs();
       } else {
-        alert(data.error || '删除失败');
+        toast(data.error || '删除失败', 'error');
       }
     } catch (err) {
-      alert('删除失败');
+      toast('删除失败', 'error');
     }
   };
 
@@ -202,14 +213,14 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         body: JSON.stringify({ name }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (isOk(data)) {
         setLlmActiveConfig(name);
         await loadConfigs();
       } else {
-        alert(data.error || '切换失败');
+        toast(data.error || '切换失败', 'error');
       }
     } catch (err) {
-      alert('切换失败');
+      toast('切换失败', 'error');
     }
   };
 
@@ -227,13 +238,13 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         body: formData,
       });
       const data = await res.json();
-      if (data.success) {
+      if (isOk(data)) {
         await loadConfigs();
       } else {
-        alert(data.error || '上传失败');
+        toast(data.error || '上传失败', 'error');
       }
     } catch (err) {
-      alert('上传失败');
+      toast('上传失败', 'error');
     }
     event.target.value = '';
   };
@@ -247,13 +258,13 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         body: JSON.stringify({ filename }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (isOk(data)) {
         await loadConfigs();
       } else {
-        alert(data.error || '删除失败');
+        toast(data.error || '删除失败', 'error');
       }
     } catch (err) {
-      alert('删除失败');
+      toast('删除失败', 'error');
     }
   };
 
@@ -271,13 +282,13 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         }),
       });
       const data = await res.json();
-      if (data.success) {
-        alert('知识库配置已保存');
+      if (isOk(data)) {
+        toast('知识库配置已保存', 'success');
       } else {
-        alert(data.error || '保存失败');
+        toast(data.error || '保存失败', 'error');
       }
     } catch (err) {
-      alert('保存失败');
+      toast('保存失败', 'error');
     }
   };
 
@@ -299,18 +310,18 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         }),
       });
       const data = await res.json();
-      if (data.success) {
-        alert('语音设置已保存');
+      if (isOk(data)) {
+        toast('语音设置已保存', 'success');
         // 同步到 UIStore
         uiSetVoiceInputEnabled(voiceInputEnabled);
       } else {
-        alert(data.error || '保存失败');
+        toast(data.error || '保存失败', 'error');
       }
     } catch (err) {
       console.error('Save voice config error:', err);
       // 即使后端失败，也更新本地状态
       uiSetVoiceInputEnabled(voiceInputEnabled);
-      alert('设置已保存到本地');
+      toast('设置已保存到本地', 'success');
     }
   };
 
@@ -327,26 +338,30 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         }),
       });
       const data = await res.json();
-      if (data.success) {
-        alert('TTS 设置已保存');
+      if (isOk(data)) {
+        toast('TTS 设置已保存', 'success');
       } else {
-        alert(data.error || '保存失败');
+        toast(data.error || '保存失败', 'error');
       }
     } catch (err) {
       console.error('Save TTS config error:', err);
-      alert('TTS 设置已保存到本地');
+      toast('TTS 设置已保存到本地', 'success');
     }
   };
 
   // Bubble Handlers
   const handleSaveBubbleConfig = async () => {
+    // 气泡参数由 useUIStore 持久化（zustand persist），此处显式确认写入
     try {
-      // 保存气泡设置到 UIStore (已经自动同步)
-      // 可以在这里添加后端保存逻辑
-      alert('气泡设置已保存');
+      setShowUserBubble(showUserBubble);
+      setShowAssistantBubble(showAssistantBubble);
+      setBubbleDuration(bubbleDuration);
+      setMaxBubbleDuration(maxBubbleDuration);
+      setTtsThreadCount(ttsThreadCount);
+      toast('气泡设置已保存');
     } catch (err) {
       console.error('Save bubble config error:', err);
-      alert('气泡设置已保存到本地');
+      toast('保存失败');
     }
   };
 
@@ -366,14 +381,14 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         }),
       });
       const data = await res.json();
-      if (data.success) {
-        alert('相机设置已保存');
+      if (isOk(data)) {
+        toast('相机设置已保存', 'success');
       } else {
-        alert(data.error || '保存失败');
+        toast(data.error || '保存失败', 'error');
       }
     } catch (err) {
       console.error('Save camera config error:', err);
-      alert('相机设置已保存到本地');
+      toast('相机设置已保存到本地', 'success');
     }
   };
 
@@ -391,17 +406,17 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
           }),
         });
         const data = await res.json();
-        if (data.success) {
-          alert('文本设置已保存');
+        if (isOk(data)) {
+          toast('文本设置已保存', 'success');
         } else {
-          alert(data.error || '保存失败');
+          toast(data.error || '保存失败', 'error');
         }
       } else {
-        alert('请先选择活动的 LLM 配置');
+        toast('请先选择活动的 LLM 配置', 'success');
       }
     } catch (err) {
       console.error('Save text config error:', err);
-      alert('文本设置已保存到本地');
+      toast('文本设置已保存到本地', 'success');
     }
   };
 
@@ -420,14 +435,14 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         }),
       });
       const data = await res.json();
-      if (data.success) {
-        alert('模型设置已保存');
+      if (isOk(data)) {
+        toast('模型设置已保存', 'success');
       } else {
-        alert(data.error || '保存失败');
+        toast(data.error || '保存失败', 'error');
       }
     } catch (err) {
       console.error('Save model config error:', err);
-      alert('模型设置已保存到本地');
+      toast('模型设置已保存到本地', 'success');
     }
   };
 
@@ -482,17 +497,17 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         }
 
         .settings-modal {
-          width: 720px;
-          max-width: 90vw;
-          height: 560px;
-          max-height: 80vh;
+          width: 760px;
+          max-width: 92vw;
+          height: 580px;
+          max-height: 84vh;
           background: #fff;
-          border-radius: 20px;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+          border-radius: 12px;
+          box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
           display: flex;
           flex-direction: column;
           overflow: hidden;
-          animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+          animation: slideUp 0.22s ease-out;
         }
 
         @keyframes slideUp {
@@ -513,33 +528,35 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 20px 24px;
-          border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-          background: linear-gradient(135deg, #e67e22 0%, #f39c12 100%);
-          color: #fff;
+          padding: 16px 20px;
+          border-bottom: 1px solid #eef0f2;
+          background: #fff;
+          color: #14171c;
         }
 
         .settings-modal-title {
-          font-size: 18px;
+          font-size: 15px;
           font-weight: 600;
+          letter-spacing: 0.01em;
         }
 
         .settings-modal-close {
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 32px;
-          height: 32px;
+          width: 28px;
+          height: 28px;
           border: none;
-          background: rgba(255, 255, 255, 0.2);
-          border-radius: 8px;
-          color: #fff;
+          background: transparent;
+          border-radius: 6px;
+          color: #8a9099;
           cursor: pointer;
-          transition: background 0.2s;
+          transition: background 0.15s, color 0.15s;
         }
 
         .settings-modal-close:hover {
-          background: rgba(255, 255, 255, 0.3);
+          background: #f2f4f6;
+          color: #14171c;
         }
 
         .settings-modal-body {
@@ -551,42 +568,45 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
         .settings-modal-nav {
           display: flex;
           flex-direction: column;
-          gap: 4px;
-          padding: 16px;
-          background: #f8f9fa;
-          border-right: 1px solid rgba(0, 0, 0, 0.06);
-          min-width: 120px;
+          gap: 2px;
+          padding: 12px 10px;
+          background: #fafbfc;
+          border-right: 1px solid #eef0f2;
+          width: 148px;
+          flex-shrink: 0;
         }
 
         .settings-modal-nav-btn {
           display: flex;
           align-items: center;
-          gap: 10px;
-          padding: 12px 16px;
+          gap: 9px;
+          padding: 9px 12px;
           border: none;
           background: transparent;
-          border-radius: 10px;
+          border-radius: 7px;
           cursor: pointer;
-          font-size: 14px;
-          color: #555;
-          transition: all 0.2s;
+          font-size: 13.5px;
+          color: #4a4f57;
+          transition: background 0.15s, color 0.15s;
           text-align: left;
         }
 
         .settings-modal-nav-btn:hover {
-          background: rgba(230, 126, 34, 0.1);
-          color: #e67e22;
+          background: #f2f4f6;
+          color: #14171c;
         }
 
         .settings-modal-nav-btn.active {
-          background: linear-gradient(135deg, #e67e22 0%, #f39c12 100%);
-          color: #fff;
+          background: #fff;
+          color: #e67e22;
+          font-weight: 500;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
         }
 
         .settings-modal-content {
           flex: 1;
           overflow-y: auto;
-          padding: 24px;
+          padding: 22px 26px;
         }
 
         .settings-modal-content::-webkit-scrollbar {

@@ -7,6 +7,7 @@ import { SplashScreen } from './pages';
 import { unifiedStyles } from './styles/unified.styles';
 import { useUIStore } from './hooks/useUIStore';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ToastHost } from './components/ui/Toast';
 
 type PageType = 'chat' | 'immersive';
 type TransitionState = 'idle' | 'exiting' | 'entering';
@@ -269,6 +270,7 @@ function App() {
           </div>
         </div>
       </div>
+      <ToastHost />
     </>
   );
 }

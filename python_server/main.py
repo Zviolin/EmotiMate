@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.routes import asr, chat, compat, config, fdm, health, rag, sessions, tts, vision
+from api.routes import asr, chat, compat, config, fdm, health, rag, sessions, tts, vision, vrm
 from core.errors import AppError, app_error_handler, unhandled_error_handler
 from core.sessions import SessionRepository
 from core.settings import get_settings
@@ -75,6 +75,9 @@ def create_app() -> FastAPI:
     app.include_router(fdm.router, prefix="/api", tags=["fdm"])
     app.include_router(rag.router, prefix="/api", tags=["rag"])
     app.include_router(compat.router, prefix="/api", tags=["compat"])
+    app.include_router(vrm.router, prefix="/api", tags=["vrm"])
+    # 静态资源：前端用 /vrm/xxx 和 /assets/xxx（不带 /api 前缀）
+    app.include_router(vrm.static_router, tags=["static"])
 
     return app
 

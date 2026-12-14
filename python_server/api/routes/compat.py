@@ -381,8 +381,8 @@ async def rag_config_update(body: dict) -> dict:
 
     若将来需要在服务端持久化（如 top_k、阈值），在此写入 config/rag_config.json。
     """
-    logger.debug("RAG 配置更新（前端持有）: %s", body)
-    return {"code": "ok", "msg": "ok", "data": {"success": True, "persisted": False}}
+    logger.info("RAG 配置更新: %s", body)
+    return {"success": True, "code": "ok", "msg": "ok", "data": {"success": True, "persisted": False}}
 
 
 @router.post("/config/rag/file/upload")
@@ -414,8 +414,8 @@ async def vision_config_get() -> dict:
 @router.post("/config/vision/active")
 async def vision_active_alias(body: dict) -> dict:
     """视觉配置切换由前端持有；服务端确认接收。"""
-    logger.debug("视觉配置切换: %s", body)
-    return {"code": "ok", "msg": "ok", "data": {"success": True}}
+    logger.info("视觉配置切换: %s", body)
+    return {"success": True, "code": "ok", "msg": "ok", "data": {"success": True}}
 
 
 @router.get("/config/server")
@@ -431,6 +431,7 @@ async def server_config_update(body: dict) -> dict:
     """服务端 host/port 需改 .env 并重启，运行时不接受修改。"""
     logger.info("收到服务配置更新请求（需改 .env 并重启）: %s", body)
     return {
+        "success": True,
         "code": "ok",
         "msg": "ok",
         "data": {"success": True, "restart_required": True},
@@ -515,3 +516,31 @@ async def audio_chat_stream_alias(request: Request) -> Any:
             yield chunk
 
     return StreamingResponse(generate(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+@router.get("/test")
+async def test_endpoint() -> dict:
+    """连通性测试端点（前端用于检测后端是否在线）。"""
+    return {"code": "ok", "msg": "ok", "data": {"status": "ok", "message": "Test route works!"}}
+
+
+@router.get("/tts/config/active")
+async def tts_active_config() -> dict:
+    """TTS 当前配置（前端设置面板读取）。"""
+    from ml.tts import DEFAULT_VOICE, EMOTION_PRESETS
+
+    return {
+        "code": "ok",
+        "msg": "ok",
+        "data": {
+            "config": {
+                "name": "default",
+                "voice": DEFAULT_VOICE,
+                "emotion": "neutral",
+                "rate": "+0%",
+                "pitch": "+0Hz",
+                "volume": "+0%",
+            },
+            "emotions": list(EMOTION_PRESETS.keys()),
+        },
+    }
