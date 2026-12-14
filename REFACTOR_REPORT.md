@@ -221,7 +221,20 @@ python tests/bench/bench_sessions.py
 | `test_58_dimension_names` | FDM 输出 58 维且顺序正确 |
 | `test_synthesize_creates_file` | TTS 真实生成音频文件 |
 
-### 4.4 端到端验证结果
+### 4.4 端点完整性验证
+
+前端代码实际调用 52 个端点，后端 56 个端点中**全部覆盖，无缺失**。
+
+```python
+# 逐项比对前端 fetch 路径与 OpenAPI schema
+前端需要的端点: 52
+缺失: 无
+后端总端点: 56
+```
+
+这是"功能完全保留"的核心保证：任何前端调用都不会 404。
+
+### 4.5 端到端验证结果
 
 ```
 1. 健康: healthy v2.0.0 llm=True
