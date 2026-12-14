@@ -10,8 +10,8 @@ from main import create_app
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     """每个测试用独立的临时会话目录。"""
-    from core.settings import Settings, get_settings
     import core.settings as settings_mod
+    from core.settings import Settings
 
     settings = Settings(
         sessions_dir=tmp_path / "sessions",

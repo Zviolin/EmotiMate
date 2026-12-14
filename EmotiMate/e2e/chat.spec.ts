@@ -28,13 +28,12 @@ test.describe('对话主路径', () => {
     await page.locator('.chat-input-textarea').fill('回复两个字：收到');
     await page.locator('.chat-input-send-btn').click();
 
-    // 等待助手消息出现（流式，最多 40 秒）
+    // 等待助手消息出现（流式：千帆 LLM + 逐句 TTS，最多 45 秒）
     const assistantBubble = page.locator('.cf-bubble').last();
     await expect(assistantBubble).toBeVisible({ timeout: 10_000 });
-    await expect(async () => {
-      const text = await assistantBubble.innerText();
-      expect(text.trim().length).toBeGreaterThan(0);
-    }).toPass({ timeout: 45_000 });
+    // 必须是真实回复，不能是前端的兜底文案（曾因后端只发 text_chunk 而假通过）
+    await expect(assistantBubble).toContainText('收到', { timeout: 45_000 });
+    await expect(assistantBubble).not.toContainText('抱歉，没有收到回复');
   });
 
   test('回车键发送消息', async ({ page }) => {

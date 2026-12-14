@@ -8,10 +8,18 @@ import binascii
 from fastapi import APIRouter, File, UploadFile
 
 from core.errors import InvalidInput
+from core.object_storage import upload_output
 from core.schemas import FDMRequest
-from ml.fdm import LAM_DIR, get_fdm
+from core.settings import get_settings
+from ml.fdm import get_fdm
 
 router = APIRouter()
+
+
+def _upload_expression(result: dict) -> None:
+    name = result.get("expression_filename")
+    if name:
+        upload_output(f"expression/{name}", get_settings().output_dir / "expression" / name)
 
 
 @router.get("/fdm/health")
@@ -19,7 +27,11 @@ async def fdm_health() -> dict:
     return {
         "code": "ok",
         "msg": "ok",
-        "data": {"model_available": LAM_DIR.exists(), "service": "FDM", "dimension": 58},
+        "data": {
+            "model_available": await get_fdm().is_available(),
+            "service": "FDM",
+            "dimension": 58,
+        },
     }
 
 
@@ -30,6 +42,7 @@ async def audio2expression(body: FDMRequest) -> dict:
     except (binascii.Error, ValueError) as exc:
         raise InvalidInput("audio_data 不是合法 base64") from exc
     result = await get_fdm().audio_to_expression(raw, body.audio_filename)
+    _upload_expression(result)
     return {"code": "ok", "msg": "ok", "data": result}
 
 
@@ -39,4 +52,5 @@ async def audio2expression_upload(audio: UploadFile = File(...)) -> dict:
     if not raw:
         raise InvalidInput("音频为空")
     result = await get_fdm().audio_to_expression(raw, audio.filename or "")
+    _upload_expression(result)
     return {"code": "ok", "msg": "ok", "data": result}

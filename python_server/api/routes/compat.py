@@ -382,7 +382,12 @@ async def rag_config_update(body: dict) -> dict:
     若将来需要在服务端持久化（如 top_k、阈值），在此写入 config/rag_config.json。
     """
     logger.info("RAG 配置更新: %s", body)
-    return {"success": True, "code": "ok", "msg": "ok", "data": {"success": True, "persisted": False}}
+    return {
+        "success": True,
+        "code": "ok",
+        "msg": "ok",
+        "data": {"success": True, "persisted": False},
+    }
 
 
 @router.post("/config/rag/file/upload")
@@ -451,6 +456,8 @@ async def llm_chat_stream_alias(request: Request) -> Any:
         body.get("message", ""),
         body.get("session_id"),
         body.get("config_name"),
+        emotion=body.get("emotion", "happy"),
+        max_length=body.get("max_length", 150),
     )
     return StreamingResponse(source, media_type="text/event-stream", headers=SSE_HEADERS)
 
@@ -512,7 +519,13 @@ async def audio_chat_stream_alias(request: Request) -> Any:
         yield event(EventType.USER_TEXT, content=text)
 
         svc = request.app.state.chat
-        async for chunk in svc.stream(text, session_id, body.get("config_name")):
+        async for chunk in svc.stream(
+            text,
+            session_id,
+            body.get("config_name"),
+            emotion=body.get("emotion", "happy"),
+            max_length=body.get("max_length", 150),
+        ):
             yield chunk
 
     return StreamingResponse(generate(), media_type="text/event-stream", headers=SSE_HEADERS)

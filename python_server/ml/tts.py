@@ -127,6 +127,7 @@ class TTSEngine:
         emotion: str = "neutral",
         voice: str = DEFAULT_VOICE,
         output_dir: Path | None = None,
+        filename: str | None = None,
     ) -> TTSResult:
         if not text.strip():
             from core.errors import InvalidInput
@@ -143,7 +144,7 @@ class TTSEngine:
         preset = EMOTION_PRESETS.get(emotion, EMOTION_PRESETS["neutral"])
         target_dir = output_dir or (get_settings().output_dir / "tts")
         target_dir.mkdir(parents=True, exist_ok=True)
-        out_path = target_dir / f"tts_{uuid.uuid4().hex[:12]}.mp3"
+        out_path = target_dir / (filename or f"tts_{uuid.uuid4().hex[:12]}.mp3")
 
         communicate = edge_tts.Communicate(
             text,

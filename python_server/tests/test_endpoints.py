@@ -14,8 +14,8 @@ from main import create_app
 
 FRONTEND_SRC = Path(__file__).resolve().parents[2] / "EmotiMate" / "src"
 
-# 前端源码里出现的所有 /api/ 路径
-PATH_RE = re.compile(r"/api/[a-zA-Z0-9/_{}$.\-]+")
+# 前端源码里出现的所有 /api/ 路径（排除 import 路径 ../../api/client 这类误匹配）
+PATH_RE = re.compile(r"(?<![\w.])/api/[a-zA-Z0-9/_{}$.\-]+")
 
 
 def _collect_frontend_paths() -> set[str]:

@@ -30,6 +30,8 @@ class Message:
     index: int = 0
     id: str = ""
     qa_id: str = ""
+    qa_folder: str = ""
+    total_sentences: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -38,6 +40,8 @@ class Message:
             "index": self.index,
             "id": self.id,
             "qa_id": self.qa_id,
+            "qa_folder": self.qa_folder,
+            "total_sentences": self.total_sentences,
         }
 
     @classmethod
@@ -48,6 +52,8 @@ class Message:
             index=data.get("index", 0),
             id=data.get("id", ""),
             qa_id=data.get("qa_id", ""),
+            qa_folder=data.get("qa_folder", ""),
+            total_sentences=data.get("total_sentences", 0),
         )
 
 
@@ -117,21 +123,14 @@ class Session:
         }
 
 
-class SessionRepository:
-    """会话仓储：内存索引 + LRU 缓存 + 原子落盘。"""
+class FileSessionStore:
+    """本地文件持久化：每个会话一个 JSON 文件，原子写。"""
 
-    def __init__(self, sessions_dir: Path | None = None, cache_size: int = 128):
-        self._dir = sessions_dir or get_settings().sessions_dir
+    def __init__(self, directory: Path):
+        self._dir = directory
         self._dir.mkdir(parents=True, exist_ok=True)
-        self._cache_size = cache_size
-        self._cache: OrderedDict[str, Session] = OrderedDict()
-        self._lock = threading.RLock()
-        self._index: dict[str, dict[str, Any]] | None = None
-        self._sorted: list[dict[str, Any]] | None = None
 
-    # ---------- 索引 ----------
-
-    def _load_index(self) -> dict[str, dict[str, Any]]:
+    def load_index(self) -> dict[str, dict[str, Any]]:
         """一次扫描建立索引，只读每个文件一次。"""
         index: dict[str, dict[str, Any]] = {}
         for path in self._dir.glob("*.json"):
@@ -150,6 +149,77 @@ class SessionRepository:
             }
         return index
 
+    def load(self, session_id: str) -> Session | None:
+        path = self._dir / f"{session_id}.json"
+        if not path.exists():
+            return None
+        try:
+            return Session.from_dict(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, json.JSONDecodeError, KeyError, TypeError):
+            return None
+
+    def write(self, session: Session) -> None:
+        path = self._dir / f"{session.session_id}.json"
+        tmp = path.with_suffix(".json.tmp")
+        payload = json.dumps(session.to_dict(), ensure_ascii=False, indent=2)
+        tmp.write_text(payload, encoding="utf-8")
+        os.replace(tmp, path)  # 原子替换
+
+    def delete(self, session_id: str) -> bool:
+        path = self._dir / f"{session_id}.json"
+        if not path.exists():
+            return False
+        path.unlink()
+        return True
+
+
+class SessionRepository:
+    """会话仓储：内存索引 + LRU 缓存 + 可插拔持久化（文件 / MySQL）+ 可选 Redis 缓存。
+
+    store 需实现 load_index / load / write / delete；
+    cache 需实现 get_session / set_session / delete_session / get_index / set_index / delete_index。
+    两者都为 None 时退回本地文件存储（本地开发默认）。
+    """
+
+    def __init__(
+        self,
+        sessions_dir: Path | None = None,
+        cache_size: int = 128,
+        store: Any | None = None,
+        cache: Any | None = None,
+    ):
+        self._store = (
+            store
+            if store is not None
+            else FileSessionStore(sessions_dir or get_settings().sessions_dir)
+        )
+        self._cache_backend = cache
+        self._cache_size = cache_size
+        self._cache: OrderedDict[str, Session] = OrderedDict()
+        self._lock = threading.RLock()
+        self._index: dict[str, dict[str, Any]] | None = None
+        self._sorted: list[dict[str, Any]] | None = None
+
+    # ---------- 索引 ----------
+
+    @property
+    def store_name(self) -> str:
+        return type(self._store).__name__
+
+    @property
+    def cache_name(self) -> str:
+        return type(self._cache_backend).__name__ if self._cache_backend is not None else "none"
+
+    def _load_index(self) -> dict[str, dict[str, Any]]:
+        if self._cache_backend is not None:
+            cached = self._cache_backend.get_index()
+            if isinstance(cached, dict):
+                return cached
+        index = self._store.load_index()
+        if self._cache_backend is not None:
+            self._cache_backend.set_index(index)
+        return index
+
     @property
     def index(self) -> dict[str, dict[str, Any]]:
         with self._lock:
@@ -161,6 +231,8 @@ class SessionRepository:
         with self._lock:
             self._index = None
             self._sorted = None
+            if self._cache_backend is not None:
+                self._cache_backend.delete_index()
 
     # ---------- 缓存 ----------
 
@@ -179,7 +251,7 @@ class SessionRepository:
             if self._index is not None:
                 self._index[session.session_id] = session.summary()
                 self._sorted = None
-            self._write(session)
+            self._persist(session)
         return session
 
     def get(self, session_id: str) -> Session:
@@ -189,13 +261,20 @@ class SessionRepository:
                 self._cache.move_to_end(session_id)
                 return cached
 
-            path = self._dir / f"{session_id}.json"
-            if not path.exists():
-                raise NotFound(f"会话不存在: {session_id}")
-            try:
-                session = Session.from_dict(json.loads(path.read_text(encoding="utf-8")))
-            except (OSError, json.JSONDecodeError) as exc:
-                raise NotFound(f"会话数据损坏: {session_id}") from exc
+            session: Session | None = None
+            if self._cache_backend is not None:
+                raw = self._cache_backend.get_session(session_id)
+                if isinstance(raw, dict):
+                    try:
+                        session = Session.from_dict(raw)
+                    except (KeyError, TypeError):
+                        session = None
+            if session is None:
+                session = self._store.load(session_id)
+                if session is None:
+                    raise NotFound(f"会话不存在: {session_id}")
+                if self._cache_backend is not None:
+                    self._cache_backend.set_session(session_id, session.to_dict())
             self._cache_put(session)
             return session
 
@@ -222,18 +301,19 @@ class SessionRepository:
             if self._index is not None:
                 self._index[session.session_id] = session.summary()
                 self._sorted = None
-            self._write(session)
+            self._persist(session)
 
     def delete(self, session_id: str) -> None:
         with self._lock:
-            path = self._dir / f"{session_id}.json"
-            if not path.exists():
+            if not self._store.delete(session_id):
                 raise NotFound(f"会话不存在: {session_id}")
-            path.unlink()
             self._cache.pop(session_id, None)
+            if self._cache_backend is not None:
+                self._cache_backend.delete_session(session_id)
             if self._index is not None:
                 self._index.pop(session_id, None)
                 self._sorted = None
+            self._sync_index_cache()
 
     def rename(self, session_id: str, name: str) -> Session:
         session = self.get(session_id)
@@ -264,11 +344,18 @@ class SessionRepository:
         self.save(session)
         return session
 
-    # ---------- 落盘 ----------
+    # ---------- 持久化 ----------
 
-    def _write(self, session: Session) -> None:
-        path = self._dir / f"{session.session_id}.json"
-        tmp = path.with_suffix(".json.tmp")
-        payload = json.dumps(session.to_dict(), ensure_ascii=False, indent=2)
-        tmp.write_text(payload, encoding="utf-8")
-        os.replace(tmp, path)  # 原子替换
+    def _persist(self, session: Session) -> None:
+        self._store.write(session)
+        if self._cache_backend is not None:
+            self._cache_backend.set_session(session.session_id, session.to_dict())
+        self._sync_index_cache()
+
+    def _sync_index_cache(self) -> None:
+        if self._cache_backend is None:
+            return
+        if self._index is not None:
+            self._cache_backend.set_index(self._index)
+        else:
+            self._cache_backend.delete_index()

@@ -11,8 +11,9 @@ RUN npm ci --prefer-offline --no-audit
 
 COPY EmotiMate/ ./
 
-# 后端地址在构建时注入（浏览器端直连）
-ARG VITE_API_BASE=http://localhost:8081
+# API 基础地址：默认留空 = 相对地址，请求同源 /api（由前端 nginx 反代到 backend）。
+# 只有前后端分域部署时才需要显式注入 http://host:8081。
+ARG VITE_API_BASE=""
 ENV VITE_API_BASE=${VITE_API_BASE}
 
 # 类型检查失败即中止构建（不再用 || true 掩盖问题）

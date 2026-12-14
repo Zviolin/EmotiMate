@@ -114,7 +114,6 @@ class TestFDM:
 
     def test_58_dimension_names(self):
         import importlib.util
-        from pathlib import Path
 
         from ml.fdm import LAM_SCRIPT
 

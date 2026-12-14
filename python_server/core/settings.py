@@ -34,6 +34,30 @@ class Settings:
     # 单次请求保留的历史轮数上限
     max_history_turns: int = 20
 
+    # ---- 可选基础设施（Docker 多容器栈注入；留空则退回本地文件存储）----
+    # 会话存储后端："" / "file" / "mysql"（默认：配置了 MYSQL_HOST 即用 mysql）
+    session_backend: str = field(default_factory=lambda: os.getenv("SESSION_BACKEND", ""))
+    mysql_host: str = field(default_factory=lambda: os.getenv("MYSQL_HOST", ""))
+    mysql_port: int = field(default_factory=lambda: int(os.getenv("MYSQL_PORT", "3306")))
+    mysql_user: str = field(default_factory=lambda: os.getenv("MYSQL_USER", "root"))
+    mysql_password: str = field(default_factory=lambda: os.getenv("MYSQL_PASSWORD", ""))
+    mysql_database: str = field(default_factory=lambda: os.getenv("MYSQL_DATABASE", "emotimate"))
+
+    # Redis 会话缓存
+    redis_url: str = field(default_factory=lambda: os.getenv("REDIS_URL", ""))
+
+    # MinIO 对象存储（输出音频/表情 JSON）
+    minio_endpoint: str = field(default_factory=lambda: os.getenv("MINIO_ENDPOINT", ""))
+    minio_access_key: str = field(default_factory=lambda: os.getenv("MINIO_ACCESS_KEY", ""))
+    minio_secret_key: str = field(default_factory=lambda: os.getenv("MINIO_SECRET_KEY", ""))
+    minio_bucket: str = field(default_factory=lambda: os.getenv("MINIO_BUCKET", "emotimate-output"))
+    minio_secure: bool = field(
+        default_factory=lambda: os.getenv("MINIO_SECURE", "0").lower() in ("1", "true", "yes")
+    )
+
+    # FDM 推理微服务地址（留空则在进程内子进程跑 LAM）
+    fdm_service_url: str = field(default_factory=lambda: os.getenv("FDM_SERVICE_URL", ""))
+
     def ensure_dirs(self) -> None:
         for d in (self.config_dir, self.sessions_dir, self.output_dir):
             d.mkdir(parents=True, exist_ok=True)

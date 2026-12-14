@@ -11,13 +11,15 @@
 from __future__ import annotations
 
 import logging
+import mimetypes
 import shutil
 from pathlib import Path
 
 from fastapi import APIRouter, File, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from core.errors import InvalidInput, NotFound
+from core.object_storage import get_storage
 from core.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -123,3 +125,23 @@ async def get_asset(path: str) -> FileResponse:
     if not target.is_file():
         raise NotFound(f"资源不存在: {path}")
     return FileResponse(target)
+
+
+@static_router.get("/output/{path:path}")
+async def get_output(path: str) -> Response:
+    """生成的 TTS 音频 / FDM 表情 JSON 静态文件（本地缺失时从 MinIO 回源）。"""
+    output_dir = get_settings().output_dir.resolve()
+    target = (output_dir / path).resolve()
+    if not target.is_relative_to(output_dir):
+        raise InvalidInput("非法路径")
+    if target.is_file():
+        return FileResponse(target)
+
+    storage = get_storage()
+    if storage is not None:
+        rel_key = target.relative_to(output_dir).as_posix()
+        data = storage.get_bytes(rel_key)
+        if data is not None:
+            media_type = mimetypes.guess_type(path)[0] or "application/octet-stream"
+            return Response(content=data, media_type=media_type)
+    raise NotFound(f"输出文件不存在: {path}")

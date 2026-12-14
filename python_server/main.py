@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.routes import asr, chat, compat, config, fdm, health, rag, sessions, tts, vision, vrm
 from core.errors import AppError, app_error_handler, unhandled_error_handler
-from core.sessions import SessionRepository
+from core.infra import build_session_repository
 from core.settings import get_settings
 from services.chat_service import ChatService
 from services.llm_service import LLMConfigStore, LLMService
@@ -33,7 +33,7 @@ async def lifespan(app: FastAPI):
     if not settings.qianfan_api_key:
         logger.warning("未设置 QIANFAN_API_KEY，对话功能不可用")
 
-    sessions_repo = SessionRepository(cache_size=settings.session_cache_size)
+    sessions_repo = build_session_repository(settings)
     llm_service = LLMService(LLMConfigStore())
 
     app.state.settings = settings

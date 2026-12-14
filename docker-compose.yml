@@ -1,14 +1,108 @@
-# EmotiMate Docker Compose
+# EmotiMate Docker Compose · 六容器编排（参考 dafu 方案）
+#
+#   mysql    会话持久化（sessions 表）
+#   redis    会话缓存（写穿，本地 LRU 未命中时先查 Redis）
+#   minio    对象存储（TTS 音频 / FDM 表情 JSON，本地缺失时回源）
+#   fdm      LAM 音频→表情 推理微服务（与 backend 同镜像，不同启动命令）
+#   backend  FastAPI 主体（8081）
+#   frontend Vite 构建 + nginx（8082，唯一对外入口，反代 /api /output /vrm /assets）
 #
 # 用法：
-#   docker compose up -d --build          # 构建并启动
+#   docker compose up -d --build          # 构建并启动全部六个容器
 #   docker compose logs -f backend        # 查看后端日志
-#   docker compose down                   # 停止
+#   docker compose down                   # 停止（加 -v 连数据卷一起删）
 #
-# 密钥通过 .env 注入（与 docker-compose.yml 同目录）：
-#   QIANFAN_API_KEY=bce-v3/...
+# 无 GPU 环境用 CPU 覆盖文件：
+#   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d
+#
+# 密钥通过 python_server/.env 注入（QIANFAN_API_KEY=...）。
+# 基础设施口令可用环境变量覆盖（默认值仅用于本地演示）。
+
+name: emotimate
 
 services:
+  mysql:
+    image: mysql:8.0
+    container_name: emotimate-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-emotimate_root_2026}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-emotimate}
+      TZ: Asia/Shanghai
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - emotimate-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: emotimate-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - emotimate-net
+
+  minio:
+    image: minio/minio:latest
+    container_name: emotimate-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-emotimate-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-emotimate-minio-2026}
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - emotimate-net
+
+  # LAM Audio2Expression 推理微服务：与 backend 共用镜像，只是启动命令不同
+  fdm:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: emotimate-backend:2.0.0
+    container_name: emotimate-fdm
+    restart: unless-stopped
+    command: ["python", "-m", "uvicorn", "fdm_service.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      # 模型权重（FDM：LAM_Audio2Expression-main）
+      - ./python_server/models:/app/models:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 6
+    networks:
+      - emotimate-net
+
   backend:
     build:
       context: .
@@ -20,8 +114,22 @@ services:
     env_file:
       - ./python_server/.env
     environment:
-      - CUDA_VISIBLE_DEVICES=0
-      - PYTHONUNBUFFERED=1
+      CUDA_VISIBLE_DEVICES: "0"
+      PYTHONUNBUFFERED: "1"
+      TZ: Asia/Shanghai
+      # --- 六容器互联 ---
+      SESSION_BACKEND: mysql
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-emotimate_root_2026}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-emotimate}
+      REDIS_URL: redis://redis:6379/0
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-emotimate-minio}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-emotimate-minio-2026}
+      MINIO_BUCKET: emotimate-output
+      FDM_SERVICE_URL: http://fdm:8000
     volumes:
       # 模型权重（4.4G，不打进镜像）
       - ./python_server/models:/app/models:ro
@@ -30,6 +138,15 @@ services:
       - ./python_server/config:/app/config
       # VRM 资源
       - ./python_server/assets:/app/assets:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      fdm:
+        condition: service_healthy
     deploy:
       resources:
         reservations:
@@ -37,34 +154,38 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
-    networks:
-      - emotimate-net
-    restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/api/health"]
       interval: 30s
       timeout: 5s
       start_period: 60s
       retries: 3
+    networks:
+      - emotimate-net
 
   frontend:
     build:
       context: .
       dockerfile: Dockerfile.frontend
       args:
-        # 前端在浏览器里直连后端，需要宿主机可访问的地址
-        VITE_API_BASE: http://localhost:8081
+        # 留空 = 相对地址：浏览器请求同源 /api，由 frontend nginx 反代到 backend
+        VITE_API_BASE: ""
     image: emotimate-frontend:2.0.0
     container_name: emotimate-frontend
-    ports:
-      # 80 已被其他项目占用，改用 8082
-      - "8082:80"
     depends_on:
       backend:
         condition: service_healthy
+    ports:
+      # 80 已被其他项目占用，改用 8082；这是整套系统的唯一对外入口
+      - "8082:80"
+    restart: unless-stopped
     networks:
       - emotimate-net
-    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  redis-data:
+  minio-data:
 
 networks:
   emotimate-net:

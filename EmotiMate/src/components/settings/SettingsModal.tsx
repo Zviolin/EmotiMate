@@ -13,6 +13,7 @@ import { ModelTab } from './tabs/ModelTab';
 import { useAudioStore } from '../../hooks/useAudioStore';
 import { useEmotionStore } from '../../hooks/useEmotionStore';
 import { useUIStore } from '../../hooks/useUIStore';
+import { BASE_URL } from '../../api/client';
 
 /** 后端可能返回 {success} 或 {code:'ok',data:{success}}，统一判断。 */
 function isOk(data: unknown): boolean {
@@ -50,7 +51,7 @@ interface SettingsModalProps {
   apiBase?: string;
 }
 
-export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081' }: SettingsModalProps) {
+export function SettingsModal({ open, onClose, apiBase = BASE_URL }: SettingsModalProps) {
   const [activeSettingsSub, setActiveSettingsSub] = useState<SettingsSubType>('knowledge');
   const [isClosing, setIsClosing] = useState(false);
   const [contentVisible, setContentVisible] = useState(true);

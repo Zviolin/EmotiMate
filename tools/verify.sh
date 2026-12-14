@@ -7,10 +7,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "=== 1. 后端格式 ==="
-(cd python_server && python -m ruff format --check api core services clients ml models main.py)
+(cd python_server && python -m ruff format --check api core services clients ml fdm_service main.py)
 
 echo "=== 2. 后端 lint ==="
-(cd python_server && python -m ruff check api core services clients ml models main.py)
+(cd python_server && python -m ruff check api core services clients ml fdm_service main.py)
 
 echo "=== 3. 后端单测 ==="
 (cd python_server && python -m pytest -m "not integration" -q)
@@ -18,7 +18,7 @@ echo "=== 3. 后端单测 ==="
 echo "=== 4. 密钥扫描 ==="
 python tools/scan_secrets.py \
   python_server/api python_server/core python_server/services \
-  python_server/ml python_server/clients
+  python_server/ml python_server/clients python_server/fdm_service
 
 echo "=== 5. 前端类型检查 ==="
 (cd EmotiMate && npx tsc --noEmit)

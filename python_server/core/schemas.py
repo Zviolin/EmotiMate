@@ -9,6 +9,8 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=8000)
     session_id: str | None = None
     config_name: str | None = None
+    emotion: str = "happy"
+    max_length: int | None = None
 
 
 class ChatResponse(BaseModel):
