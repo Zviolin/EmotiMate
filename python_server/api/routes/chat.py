@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
 from api.deps import get_chat
-from core.sse import SSE_HEADERS
 from core.schemas import ChatRequest
+from core.sse import SSE_HEADERS
 from services.chat_service import ChatService
 
 router = APIRouter()

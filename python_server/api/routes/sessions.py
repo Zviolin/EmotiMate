@@ -5,13 +5,13 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from api.deps import get_sessions
-from core.sessions import SessionRepository
 from core.schemas import (
     DeleteMessageRequest,
     SessionCreateRequest,
     SessionRenameRequest,
     SessionRollbackRequest,
 )
+from core.sessions import SessionRepository
 
 router = APIRouter()
 

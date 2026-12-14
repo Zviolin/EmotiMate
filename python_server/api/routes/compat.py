@@ -3,6 +3,7 @@
 前端已经调用这些路径，重写前端成本高且易引入回归；
 这里用适配层承接，新代码继续用新端点。
 """
+
 from __future__ import annotations
 
 import base64
@@ -32,6 +33,7 @@ router = APIRouter()
 
 
 # ---------------- 流式 ASR 会话 ----------------
+
 
 @dataclass
 class ASRStreamSession:
@@ -117,6 +119,7 @@ async def asr_stream_end(body: dict) -> dict:
 
 
 # ---------------- 实时情感 ASR 会话 ----------------
+
 
 @dataclass
 class RealtimeSession:
@@ -205,7 +208,12 @@ async def realtime_end(body: dict) -> dict:
         session = _rt_sessions.pop(sid, None) if sid else None
     if session is None or not session.chunks:
         history = session.history if session else []
-        return {"success": True, "status": "completed", "text": " ".join(history), "text_history": history}
+        return {
+            "success": True,
+            "status": "completed",
+            "text": " ".join(history),
+            "text_history": history,
+        }
 
     result = get_asr().transcribe(b"".join(session.chunks))
     if result["text"]:
@@ -220,6 +228,7 @@ async def realtime_end(body: dict) -> dict:
 
 
 # ---------------- 其他旧端点别名 ----------------
+
 
 @router.post("/audio/transcribe")
 async def audio_transcribe(body: dict) -> dict:
@@ -250,6 +259,7 @@ async def vision_reset_alias() -> dict:
 
 
 # ---------------- 会话旧端点 ----------------
+
 
 @router.post("/session/delete")
 async def session_delete_alias(body: dict, repo: SessionRepository = Depends(get_repo)) -> dict:
@@ -283,30 +293,43 @@ async def chat_sessions_alias(repo: SessionRepository = Depends(get_repo)) -> di
 
 
 @router.post("/chat/sessions")
-async def chat_session_create_alias(body: dict | None = None, repo: SessionRepository = Depends(get_repo)) -> dict:
+async def chat_session_create_alias(
+    body: dict | None = None, repo: SessionRepository = Depends(get_repo)
+) -> dict:
     session = repo.create((body or {}).get("config_name", ""))
-    return {"code": "ok", "msg": "ok", "data": {"session_id": session.session_id, **session.summary()}}
+    return {
+        "code": "ok",
+        "msg": "ok",
+        "data": {"session_id": session.session_id, **session.summary()},
+    }
 
 
 @router.get("/chat/sessions/{session_id}/messages")
-async def chat_session_messages_alias(session_id: str, repo: SessionRepository = Depends(get_repo)) -> dict:
+async def chat_session_messages_alias(
+    session_id: str, repo: SessionRepository = Depends(get_repo)
+) -> dict:
     session = repo.get(session_id)
     return {"code": "ok", "msg": "ok", "data": {"session": session.to_dict()}}
 
 
 @router.delete("/chat/sessions/{session_id}")
-async def chat_session_delete_alias(session_id: str, repo: SessionRepository = Depends(get_repo)) -> dict:
+async def chat_session_delete_alias(
+    session_id: str, repo: SessionRepository = Depends(get_repo)
+) -> dict:
     repo.delete(session_id)
     return {"code": "ok", "msg": "ok", "data": None}
 
 
 @router.put("/chat/sessions/{session_id}")
-async def chat_session_rename_alias(session_id: str, body: dict, repo: SessionRepository = Depends(get_repo)) -> dict:
+async def chat_session_rename_alias(
+    session_id: str, body: dict, repo: SessionRepository = Depends(get_repo)
+) -> dict:
     session = repo.rename(session_id, body.get("name", ""))
     return {"code": "ok", "msg": "ok", "data": session.summary()}
 
 
 # ---------------- 配置类旧端点 ----------------
+
 
 @router.post("/config/llm/add")
 async def llm_add_alias(body: dict) -> dict:
@@ -435,7 +458,9 @@ async def llm_chat_stream_alias(request: Request) -> Any:
 async def llm_chat_alias(request: Request) -> dict:
     body = await request.json()
     svc = request.app.state.chat
-    data = await svc.complete(body.get("message", ""), body.get("session_id"), body.get("config_name"))
+    data = await svc.complete(
+        body.get("message", ""), body.get("session_id"), body.get("config_name")
+    )
     return {"code": "ok", "msg": "ok", "data": data}
 
 

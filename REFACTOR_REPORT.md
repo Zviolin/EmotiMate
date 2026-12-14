@@ -301,6 +301,8 @@ python tests/bench/bench_sessions.py
 
 已完成：
 - `Dockerfile.backend` 重写：CUDA 12.4 + Python 3.10，非 root 运行，健康检查
+  - torch 支持预下载 wheel（`tools/fetch_torch.py` 分段并行，规避官方源断连）
+  - 视觉情感依赖分离到 `requirements-vision.txt`（deepface+tensorflow 约 2GB，可选）
 - `Dockerfile.frontend` 重写：移除 `|| true`（此前会掩盖类型错误），支持 `VITE_API_BASE`
 - `docker-compose.yml` 重写：修正挂载路径、健康检查依赖、env_file 注入
 - `nginx.conf` 重写：变量式 upstream（避免启动时解析失败）、`proxy_buffering off`（SSE 必需）

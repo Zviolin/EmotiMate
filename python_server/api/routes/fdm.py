@@ -8,8 +8,8 @@ import binascii
 from fastapi import APIRouter, File, UploadFile
 
 from core.errors import InvalidInput
-from ml.fdm import LAM_DIR, get_fdm
 from core.schemas import FDMRequest
+from ml.fdm import LAM_DIR, get_fdm
 
 router = APIRouter()
 
