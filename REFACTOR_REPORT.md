@@ -16,7 +16,7 @@
 | 后端测试 | 0 个 | 34 个 | 新增 |
 | 前端测试 | 0 个 | 16 个 | 新增 |
 | 端点 | 91（旧，含重复） | 56 | 统一 |
-| Docker | 未验证 | 前后端镜像均已构建 | 新增 |
+| Docker | 未验证 | 前后端镜像已构建并验收 | ✅ |
 | TypeScript 严格模式 | `strict: false` | `strict: true` | 0 错误 |
 | `list_sessions` (1000 会话) | 91.44 ms | 0.002 ms | **约 50,800×** |
 | TTS 配置接口 | 15,025 ms | 1.8 ms | **约 8,300×** |
@@ -308,7 +308,22 @@ python tests/bench/bench_sessions.py
 - `nginx.conf` 重写：变量式 upstream（避免启动时解析失败）、`proxy_buffering off`（SSE 必需）
 - `.dockerignore` 补全：构建上下文 179M → 6.8M
 
-前端镜像已验证：`docker run` 后 HTTP 200，静态资源与 SPA 路由正常。
+### 验收结果
+
+| 检查项 | 结果 |
+|--|--|
+| 后端镜像 | 2.33 GB（fastapi/uvicorn/torch-cpu/faster-whisper/edge-tts/multipart 全含） |
+| 前端镜像 | 82 MB（nginx + Vite 产物） |
+| compose 配置 | `docker compose config` 通过 |
+| 后端容器 | healthy，`/api/health` 返回 v2.0.0 |
+| 前端容器 | healthy，HTTP 200 |
+| 前端→后端代理 | HTTP 200 |
+| 容器内对话 | 正常，上下文记忆正确 |
+| 容器内 TTS | HTTP 200 |
+| 容器内 RAG | 10 块索引 |
+| 端点总数 | 56 |
+
+**已知降级**：ASR 返回 `model_loaded: false`，因为模型权重通过 volume 挂载而本地 `models/ASR` 目录不存在。放入权重后自动生效。
 
 ### 6.4 前端剩余大文件
 
