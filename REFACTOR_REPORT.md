@@ -427,3 +427,40 @@ cd ../python_server && python tests/bench/bench_sessions.py
 3. **前端迁移到新端点后删除 `compat.py`**
 4. **继续拆 `EmotiChatViewer`**（需要先补 E2E 测试做保护网）
 5. **补前端测试**（目前为 0）
+
+---
+
+## 十、2026-12-15 更新：聊天流回归修复与六容器 Docker 栈
+
+### 修复：逐句 TTS/FDM sentence 流回归
+
+重构后的 `ChatService.stream()` 只发 `text_chunk` 事件（字段 `content`），
+而 `ChatFeature` 只认旧格式的 `sentence` 事件（`marked_text` / `text`），
+导致所有回复都落成兜底文案"抱歉，没有收到回复。"。修复内容：
+
+- 新增 `services/sentence_pipeline.py`：从旧 `llm_handler` 移植文本清理、切句、
+  TTS + FDM 单句处理（并发每批 2 句，异步 gather 替代旧线程池 + HTTP 回环）
+- `ChatService.stream()` 发出 `sentence` 事件：
+  `index / text / marked_text / emotion / audio_url / expression_url / audio_duration /
+  qa_folder / total_sentences / sentence_index / success`
+- 落盘路径与旧版一致：`output/{session_id}/{qa_id}/audio/{qa_id}_{idx:04d}.mp3`、
+  `output/{session_id}/{qa_id}/expression/expr_{qa_id}_{idx:04d}.json`
+- 补齐 `/output/{path}` 静态路由（防路径穿越）；`Message` 增加 `qa_folder` / `total_sentences`
+  用于历史回放；首轮对话自动命名会话
+- TTS 失败仍返回文本（`success=false`），FDM 不可用自动降级为纯语音
+- E2E `chat.spec.ts` 断言改为必须包含预期回复内容，不再被兜底文案骗过
+
+### 六容器 Docker 栈（参考 dafu 方案）
+
+| 容器 | 用途 | 接入方式 |
+|--|--|--|
+| mysql:8.0 | 会话持久化 | `MySQLSessionStore`（`SESSION_BACKEND=mysql`；整行 JSON + 摘要列） |
+| redis:7-alpine | 会话写穿缓存 | `SessionCache`（`REDIS_URL`；本地 LRU 未命中先查 Redis） |
+| minio/minio | 输出对象存储 | `MinioStorage`（`MINIO_ENDPOINT`；上传音频/表情，`/output` 本地缺失回源） |
+| fdm（同 backend 镜像） | LAM 推理微服务 | `fdm_service.main:app`，`FDM_SERVICE_URL=http://fdm:8000` |
+| backend | FastAPI 主体 | 8081 直连，`/api/health` 暴露各基础设施接线状态 |
+| frontend | nginx 入口 | 8082 → `/` 静态、`/api` `/output` `/vrm` `/assets` 反代后端；API 基础地址改为相对 |
+
+所有基础设施均为可选：本地开发不配置环境变量时自动退回文件存储 / 进程内 FDM / 本地磁盘。
+新增测试：后端 68 通过（原 51 + 17 新增，覆盖 sentence 流、存储/缓存/对象存储装配、fdm 服务），
+前端 25 通过，E2E 31 个在 8082 入口全部通过。
