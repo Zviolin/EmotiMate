@@ -54,3 +54,17 @@ python_server/core/config/sessions/*.json
 # 日志
 *.log
 logs
+
+# 归档的旧代码（重构后不再使用）
+python_server/_legacy
+
+# 模型权重与 VRM 资源（通过 volume 挂载，不打进镜像）
+python_server/models
+python_server/assets
+
+# 前端构建产物
+EmotiMate/dist
+EmotiMate/node_modules
+
+# 测试与基准
+python_server/tests

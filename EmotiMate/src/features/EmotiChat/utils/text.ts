@@ -17,19 +17,19 @@ export class SSEBuffer {
   private buffer = '';
 
   /** 喂入一个 chunk，返回本次可解析的完整事件载荷（已 JSON.parse）。 */
-  feed(chunk: string): Record<string, unknown>[] {
+  feed(chunk: string): Array<Record<string, any>> {
     this.buffer += chunk;
     const parts = this.buffer.split('\n\n');
     this.buffer = parts.pop() ?? '';
 
-    const events: Record<string, unknown>[] = [];
+    const events: Array<Record<string, any>> = [];
     for (const part of parts) {
       const line = part.split('\n').find((l) => l.startsWith('data: '));
       if (!line) continue;
       const payload = line.slice(6).trim();
       if (payload === '[DONE]') continue;
       try {
-        events.push(JSON.parse(payload) as Record<string, unknown>);
+        events.push(JSON.parse(payload));
       } catch {
         // 单条解析失败不影响后续
       }

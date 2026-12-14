@@ -6,7 +6,7 @@
  * - 实时输出情感和语音到输入框
  */
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { BASE_URL } from '../api';
+import { realtime as realtimeApi } from '../api/models';
 
 interface RealtimeConfig {
   asr_interval_ms: number;
@@ -51,15 +51,9 @@ export function useRealtimeEmotionASR(options: UseRealtimeEmotionASROptions = {}
 
     try {
       // 1. 创建会话
-      const startResponse = await fetch(`${BASE_URL}/api/realtime/start`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({})
-      });
-
-      const startData = await startResponse.json();
+      const startData = await realtimeApi.start();
       if (!startData.success) {
-        throw new Error(startData.error || '创建会话失败');
+        throw new Error('创建会话失败');
       }
 
       setSessionId(startData.session_id);
@@ -117,17 +111,7 @@ export function useRealtimeEmotionASR(options: UseRealtimeEmotionASROptions = {}
           const base64 = (reader.result as string).split(',')[1];
 
           try {
-            const response = await fetch(`${BASE_URL}/api/realtime/audio`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                session_id: startData.session_id,
-                audio: base64,
-                is_final: false
-              })
-            });
-
-            const data = await response.json();
+            const data = await realtimeApi.audio(startData.session_id, base64, false);
             if (data.success && data.asr_result && data.asr_result.text) {
               const text = data.asr_result.text.trim();
               if (text) {
@@ -174,32 +158,14 @@ export function useRealtimeEmotionASR(options: UseRealtimeEmotionASROptions = {}
           reader.onloadend = async () => {
             const base64 = (reader.result as string).split(',')[1];
 
-            await fetch(`${BASE_URL}/api/realtime/audio`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                session_id: sessionId,
-                audio: base64,
-                is_final: true
-              })
-            });
+            await realtimeApi.audio(sessionId, base64, true);
 
             // 获取最终历史
-            const historyResponse = await fetch(`${BASE_URL}/api/realtime/history`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ session_id: sessionId })
-            });
-
-            const historyData = await historyResponse.json();
+            const historyData = await realtimeApi.history(sessionId);
             const fullText = historyData.text_history?.join(' ') || '';
 
             // 结束会话
-            await fetch(`${BASE_URL}/api/realtime/end`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ session_id: sessionId })
-            });
+            await realtimeApi.end(sessionId);
 
             onTextResult?.(fullText, true);
             resolve(fullText);
@@ -231,11 +197,7 @@ export function useRealtimeEmotionASR(options: UseRealtimeEmotionASROptions = {}
 
   const clearSession = useCallback(() => {
     if (sessionId) {
-      fetch(`${BASE_URL}/api/realtime/end`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionId })
-      }).catch(() => {});
+      realtimeApi.end(sessionId).catch(() => {});
     }
 
     if (sendIntervalRef.current) {

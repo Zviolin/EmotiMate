@@ -1,0 +1,16 @@
+# 无 GPU 环境的覆盖配置（用于 CI / 本地验证）
+#
+# 用法：
+#   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d
+#
+# 会去掉 GPU 预留，模型推理降级到 CPU（慢，但功能可用）。
+
+services:
+  backend:
+    deploy:
+      resources:
+        reservations:
+          devices: []
+    environment:
+      - CUDA_VISIBLE_DEVICES=
+      - FORCE_CPU=1

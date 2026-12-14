@@ -2,6 +2,7 @@ import React, { useCallback, useState, useRef, useEffect } from 'react';
 import { Send, Mic, MicOff, Square } from 'lucide-react';
 import { VoiceInputOverlay } from './VoiceInputOverlay';
 import { BASE_URL } from '../../api';
+import { asrStream as asrStreamApi, realtime as realtimeApi } from '../../api/models';
 
 interface ChatInputProps {
   value: string;
@@ -51,14 +52,12 @@ export function ChatInput({
   const audioChunksRef = useRef<Blob[]>([]);
   const sessionIdRef = useRef<string | null>(null);
   const streamingIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const prevFinalTextRef = useRef<string>('');
   // 实时情感+语音统一模式相关
   const realtimeSessionIdRef = useRef<string | null>(null);
   const realtimeIntervalRef = useRef<NodeJS.Timeout | null>(null);
   // 情感+语音同步定时器（每5秒触发一次，结合语音和情感）
   const emotionSyncIntervalRef = useRef<NodeJS.Timeout | null>(null);
   // 情感检测函数引用
-  const detectEmotionRef = useRef<(() => string) | null>(null);
   // 累积的语音文本引用（用于情感同步）
   const streamingFinalTextRef = useRef<string>('');
 
@@ -87,18 +86,10 @@ export function ChatInput({
         clearInterval(emotionSyncIntervalRef.current);
       }
       if (sessionIdRef.current) {
-        fetch(`${BASE_URL}/api/asr/stream/end`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ session_id: sessionIdRef.current })
-        }).catch(() => {});
+        asrStreamApi.end(sessionIdRef.current).catch(() => {});
       }
       if (realtimeSessionIdRef.current) {
-        fetch(`${BASE_URL}/api/realtime/end`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ session_id: realtimeSessionIdRef.current })
-        }).catch(() => {});
+        realtimeApi.end(realtimeSessionIdRef.current).catch(() => {});
       }
     };
   }, []);
@@ -127,12 +118,7 @@ export function ChatInput({
       if (useRealtimeEmotionASR) {
         console.log('使用实时情感+ASR模式，开始创建会话...');
         try {
-          const startResponse = await fetch(`${BASE_URL}/api/realtime/start`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({})
-          });
-          const startData = await startResponse.json();
+          const startData = await realtimeApi.start();
           if (startData.success) {
             realtimeSessionIdRef.current = startData.session_id;
             asrIntervalMs = startData.config.asr_interval_ms || 4000;
@@ -144,12 +130,7 @@ export function ChatInput({
       } else if (enableStreamingASR) {
         console.log('使用流式ASR模式...');
         try {
-          const startResponse = await fetch(`${BASE_URL}/api/asr/stream/start`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({})
-          });
-          const startData = await startResponse.json();
+          const startData = await asrStreamApi.start();
           if (startData.success) {
             sessionIdRef.current = startData.session_id;
             console.log('流式会话已创建:', sessionIdRef.current);
@@ -211,12 +192,7 @@ export function ChatInput({
             if (useRealtimeEmotionASR) {
               if (!realtimeSessionIdRef.current) {
                 // 开始新的实时会话
-                const startResponse = await fetch(`${BASE_URL}/api/realtime/start`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({})
-                });
-                const startData = await startResponse.json();
+                const startData = await realtimeApi.start();
                 if (startData.success) {
                   realtimeSessionIdRef.current = startData.session_id;
                   console.log('实时会话已创建:', realtimeSessionIdRef.current);
@@ -224,16 +200,8 @@ export function ChatInput({
               }
 
               // 发送音频块
-              const response = await fetch(`${BASE_URL}/api/realtime/audio`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  session_id: realtimeSessionIdRef.current,
-                  audio: base64,
-                  is_final: isFinal
-                })
-              });
-              const data = await response.json();
+              if (!realtimeSessionIdRef.current) return;
+              const data = await realtimeApi.audio(realtimeSessionIdRef.current, base64, isFinal);
 
               if (data.success && data.asr_result && data.asr_result.text) {
                 const newText = data.asr_result.text.trim();
@@ -270,28 +238,15 @@ export function ChatInput({
               // 流式 ASR 模式
               if (!sessionIdRef.current) {
                 // 开始新的流式会话
-                const startResponse = await fetch(`${BASE_URL}/api/asr/stream/start`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({})
-                });
-                const startData = await startResponse.json();
+                const startData = await asrStreamApi.start();
                 if (startData.success) {
                   sessionIdRef.current = startData.session_id;
                 }
               }
 
               // 发送音频块
-              const response = await fetch(`${BASE_URL}/api/asr/stream/audio`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  session_id: sessionIdRef.current,
-                  audio: base64,
-                  is_final: isFinal
-                })
-              });
-              const data = await response.json();
+              if (!sessionIdRef.current) return;
+              const data = await asrStreamApi.audio(sessionIdRef.current, base64);
 
               if (data.success && data.text) {
                 const newText = data.text.trim();
@@ -352,12 +307,7 @@ export function ChatInput({
           // 获取完整历史并结束会话
           if (realtimeSessionIdRef.current) {
             try {
-              const historyResponse = await fetch(`${BASE_URL}/api/realtime/history`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ session_id: realtimeSessionIdRef.current })
-              });
-              const historyData = await historyResponse.json();
+              const historyData = await realtimeApi.history(realtimeSessionIdRef.current);
               if (historyData.text_history) {
                 const fullText = historyData.text_history.join(' ');
                 onInterimResult?.(fullText);
@@ -366,11 +316,7 @@ export function ChatInput({
               console.error('获取实时历史失败:', err);
             }
 
-            await fetch(`${BASE_URL}/api/realtime/end`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ session_id: realtimeSessionIdRef.current })
-            });
+            await realtimeApi.end(realtimeSessionIdRef.current);
             realtimeSessionIdRef.current = null;
           }
         } else if (enableStreamingASR) {
@@ -379,11 +325,7 @@ export function ChatInput({
 
           // 结束流式会话
           if (sessionIdRef.current) {
-            await fetch(`${BASE_URL}/api/asr/stream/end`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ session_id: sessionIdRef.current })
-            });
+            await asrStreamApi.end(sessionIdRef.current);
             sessionIdRef.current = null;
           }
         }
@@ -451,11 +393,9 @@ export function ChatInput({
       emotionSyncIntervalRef.current = null;
     }
     if (realtimeSessionIdRef.current) {
-      fetch(`${BASE_URL}/api/realtime/end`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: realtimeSessionIdRef.current })
-      }).catch(() => {});
+      if (realtimeSessionIdRef.current) {
+        realtimeApi.end(realtimeSessionIdRef.current).catch(() => {});
+      }
       realtimeSessionIdRef.current = null;
     }
     setAudioLevels([]);

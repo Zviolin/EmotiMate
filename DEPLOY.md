@@ -1,0 +1,131 @@
+# EmotiMate 部署说明
+
+## 快速开始
+
+```bash
+# 1. 配置密钥
+cp python_server/.env.example python_server/.env
+# 编辑 .env，填入 QIANFAN_API_KEY
+
+# 2. 构建并启动
+docker compose up -d --build
+
+# 3. 查看状态
+docker compose ps
+curl http://localhost:8081/api/health
+```
+
+打开 http://localhost 使用前端，http://localhost:8081/docs 查看接口文档。
+
+---
+
+## 镜像说明
+
+| 镜像 | 基础 | 大小 | 用途 |
+|--|--|--|--|
+| `emotimate-backend:2.0.0` | nvidia/cuda:12.4.0-runtime-ubuntu22.04 | ~2.5 GB | FastAPI 后端 |
+| `emotimate-frontend:2.0.0` | nginx:alpine | ~80 MB | 静态前端 |
+
+模型权重（ASR 2.9G + FDM 1.5G）和 VRM 资源（172M）**不打进镜像**，通过 volume 挂载。
+
+---
+
+## 构建选项
+
+### CPU 版（构建快，推理慢）
+
+默认就是 CPU 版 torch（178 MB）：
+
+```bash
+docker compose build
+```
+
+### GPU 版（推理快，构建慢）
+
+```bash
+docker build -f Dockerfile.backend \
+  --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124 \
+  -t emotimate-backend:2.0.0 .
+```
+
+需要宿主机安装 NVIDIA Container Toolkit。
+
+### 无 GPU 环境运行
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d
+```
+
+会去掉 GPU 预留并把模型推理降级到 CPU。
+
+---
+
+## 目录挂载
+
+| 宿主机 | 容器 | 说明 |
+|--|--|--|
+| `python_server/models` | `/app/models:ro` | 模型权重，只读 |
+| `python_server/assets` | `/app/assets:ro` | VRM 资源，只读 |
+| `python_server/output` | `/app/output` | 生成的音频/表情 |
+| `python_server/config` | `/app/config` | 会话与配置 |
+
+---
+
+## 验证
+
+```bash
+# 健康检查
+curl http://localhost:8081/api/health
+
+# 对话测试
+curl -X POST http://localhost:8081/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message":"你好"}'
+
+# 流式测试
+curl -N -X POST http://localhost:8081/api/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"message":"数到3"}'
+```
+
+---
+
+## 常见问题
+
+### 容器启动失败，日志显示 "host not found in upstream"
+
+nginx 配置已改为变量式 upstream + Docker 内置 DNS，不会再出现。若仍遇到，检查后端容器是否在 `emotimate-net` 网络中。
+
+### 流式回复一次性吐出，不是逐字
+
+检查 nginx 是否关闭了缓冲。配置里已有 `proxy_buffering off`，若改了配置需重新构建前端镜像。
+
+### 模型加载失败
+
+确认 `python_server/models/` 下有：
+- `ASR/models/large-v3/`
+- `FDM/LAM_Audio2Expression-main/pretrained_models/`
+
+### 显存不足
+
+用 `docker-compose.cpu.yml` 覆盖文件切换到 CPU 推理，或在 compose 里限制并发。
+
+---
+
+## 打包分发
+
+```bash
+# 导出镜像
+docker save -o emotimate-images.tar \
+  emotimate-backend:2.0.0 emotimate-frontend:2.0.0
+
+# 目标机器导入
+docker load -i emotimate-images.tar
+docker compose up -d
+```
+
+打包前务必跑密钥扫描：
+
+```bash
+python tools/scan_secrets.py .
+```

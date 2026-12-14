@@ -6,8 +6,8 @@ import { VRMFile, LogEntry, ChatMessage } from './types';
 import { useAudioPlayer } from '../../hooks/useAudioPlayer';
 import { useEmotionDetection } from '../../hooks/useEmotionDetection';
 import { useUIStore } from '../../hooks/useUIStore';
-import { BASE_URL } from '../../api';
-import { stripThink } from './utils/text';
+import { BASE_URL, rollbackSession as apiRollbackSession } from '../../api';
+import { SSEBuffer, stripThink } from './utils/text';
 
 
 export interface UseEmotiChatReturn {
@@ -874,7 +874,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
     let totalSentences: number = 0;
 
     try {
-      const response = await fetch(`${BASE_URL}/api/llm/chat/stream`, {
+      const response = await fetch(`${BASE_URL}/api/chat/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -914,26 +914,15 @@ export function useEmotiChat(): UseEmotiChatReturn {
       }
 
       const decoder = new TextDecoder();
-      let buffer = '';
+      const sseBuffer = new SSEBuffer();
 
       while (true) {
         const { done, value } = await reader.read();
         if (done || streamReaderRef.current === null) break;
 
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6);
-            if (data === '[DONE]') {
-              // 所有数据接收完成，但播放队列可能还有内容
-              continue;
-            }
-
+        for (const parsed of sseBuffer.feed(decoder.decode(value, { stream: true }))) {
+          {
             try {
-              const parsed = JSON.parse(data);
               if (parsed.type === 'sentence') {
                 const text = parsed.marked_text || parsed.text;
                 if (text) {
@@ -1063,13 +1052,9 @@ export function useEmotiChat(): UseEmotiChatReturn {
     setInputText(inputText);
 
     try {
-      await fetch(`${BASE_URL}/api/session/rollback`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          session_id: currentSessionIdRef.current
-        })
-      });
+      if (currentSessionIdRef.current) {
+        await apiRollbackSession(currentSessionIdRef.current);
+      }
     } catch (error) {
       console.error('暂停响应失败:', error);
     }
@@ -1113,7 +1098,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
       if (!responseReader) throw new Error('无法读取响应流');
 
       const decoder = new TextDecoder();
-      let buffer = '';
+      const sseBuffer = new SSEBuffer();
       let assistantMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
@@ -1140,19 +1125,9 @@ export function useEmotiChat(): UseEmotiChatReturn {
         const { done, value } = await responseReader.read();
         if (done) break;
 
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6);
-            if (data === '[DONE]') {
-              continue;
-            }
-
+        for (const parsed of sseBuffer.feed(decoder.decode(value, { stream: true }))) {
+          {
             try {
-              const parsed = JSON.parse(data);
               if (parsed.type === 'sentence') {
                 const text = parsed.marked_text || parsed.text;
                 if (text) {

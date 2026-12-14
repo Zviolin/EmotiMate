@@ -1,31 +1,32 @@
-# EmotiMate Frontend Dockerfile
-# 基于 Node.js 18
+# EmotiMate 前端镜像：Vite 构建 + Nginx 托管
 
-FROM docker.m.daocloud.io/node:18-alpine
+# ---------- 构建阶段 ----------
+FROM node:20-alpine AS build
 
 WORKDIR /app
 
-# 复制 package 文件
+# 依赖层单独缓存
 COPY EmotiMate/package.json EmotiMate/package-lock.json ./
+RUN npm ci --prefer-offline --no-audit
 
-# 安装依赖
-RUN npm ci --prefer-offline
-
-# 复制源代码
 COPY EmotiMate/ ./
 
-# 跳过 tsc 类型检查，直接用 vite 构建
-RUN npx tsc --skipLibCheck --noEmit --project tsconfig.json || true && npx vite build
+# 后端地址在构建时注入（浏览器端直连）
+ARG VITE_API_BASE=http://localhost:8081
+ENV VITE_API_BASE=${VITE_API_BASE}
 
-# 使用 nginx 提供静态文件
-FROM docker.m.daocloud.io/nginx:alpine
+# 类型检查失败即中止构建（不再用 || true 掩盖问题）
+RUN npx tsc --noEmit && npx vite build
 
-# 复制构建产物
-COPY --from=0 /app/dist /usr/share/nginx/html
+# ---------- 运行阶段 ----------
+FROM nginx:alpine
 
-# 复制 nginx 配置
+COPY --from=build /app/dist /usr/share/nginx/html
 COPY EmotiMate/nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
+    CMD wget -q --spider http://localhost/ || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

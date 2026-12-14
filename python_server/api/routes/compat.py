@@ -55,11 +55,12 @@ def _cleanup_asr_sessions() -> None:
 
 @router.post("/asr/stream/start")
 async def asr_stream_start() -> dict:
+    """兼容旧前端：返回扁平结构。"""
     _cleanup_asr_sessions()
     sid = uuid.uuid4().hex[:12]
     with _asr_lock:
         _asr_sessions[sid] = ASRStreamSession(session_id=sid)
-    return {"code": "ok", "msg": "ok", "data": {"session_id": sid}}
+    return {"success": True, "session_id": sid, "status": "started"}
 
 
 @router.post("/asr/stream/audio")
@@ -84,10 +85,16 @@ async def asr_stream_audio(body: dict) -> dict:
     # 累积到一定量就转写一次
     combined = b"".join(session.chunks)
     if len(combined) < 16000:  # 约 0.5 秒
-        return {"code": "ok", "msg": "ok", "data": {"status": "buffering", "text": ""}}
+        return {"success": True, "status": "buffering", "text": ""}
 
     result = get_asr().transcribe(combined)
-    return {"code": "ok", "msg": "ok", "data": {"status": "partial", **result}}
+    return {
+        "success": True,
+        "status": "partial",
+        "text": result["text"],
+        "language": result["language"],
+        "language_probability": result["language_probability"],
+    }
 
 
 @router.post("/asr/stream/end")
@@ -95,14 +102,18 @@ async def asr_stream_end(body: dict) -> dict:
     sid = body.get("session_id")
     with _asr_lock:
         session = _asr_sessions.pop(sid, None) if sid else None
-    if session is None:
-        return {"code": "ok", "msg": "ok", "data": {"status": "completed", "text": ""}}
-
-    if not session.chunks:
-        return {"code": "ok", "msg": "ok", "data": {"status": "completed", "text": ""}}
+    if session is None or not session.chunks:
+        return {"success": True, "status": "completed", "text": ""}
 
     result = get_asr().transcribe(b"".join(session.chunks))
-    return {"code": "ok", "msg": "ok", "data": {"status": "completed", "is_final": True, **result}}
+    return {
+        "success": True,
+        "status": "completed",
+        "is_final": True,
+        "text": result["text"],
+        "language": result["language"],
+        "language_probability": result["language_probability"],
+    }
 
 
 # ---------------- 实时情感 ASR 会话 ----------------
@@ -121,10 +132,19 @@ _rt_lock = threading.Lock()
 
 @router.post("/realtime/start")
 async def realtime_start() -> dict:
+    """兼容旧前端：返回扁平结构，含 config 字段。"""
     sid = uuid.uuid4().hex[:12]
     with _rt_lock:
         _rt_sessions[sid] = RealtimeSession(session_id=sid)
-    return {"code": "ok", "msg": "ok", "data": {"session_id": sid}}
+    return {
+        "success": True,
+        "session_id": sid,
+        "config": {
+            "asr_interval_ms": 2000,
+            "skip_frames": 2,
+            "emotion_summary_interval_ms": 5000,
+        },
+    }
 
 
 @router.post("/realtime/audio")
@@ -148,13 +168,21 @@ async def realtime_audio(body: dict) -> dict:
     combined = b"".join(session.chunks)
 
     if len(combined) < 16000:
-        return {"code": "ok", "msg": "ok", "data": {"status": "buffering", "text": ""}}
+        return {"success": True, "status": "buffering", "asr_result": {"text": ""}}
 
     result = get_asr().transcribe(combined)
     session.chunks.clear()
     if result["text"]:
         session.history.append(result["text"])
-    return {"code": "ok", "msg": "ok", "data": {"status": "partial", **result}}
+    return {
+        "success": True,
+        "status": "partial",
+        "asr_result": {
+            "text": result["text"],
+            "language": result["language"],
+            "language_probability": result["language_probability"],
+        },
+    }
 
 
 @router.post("/realtime/history")
@@ -162,10 +190,11 @@ async def realtime_history(body: dict) -> dict:
     sid = body.get("session_id")
     with _rt_lock:
         session = _rt_sessions.get(sid) if sid else None
+    history = session.history if session else []
     return {
-        "code": "ok",
-        "msg": "ok",
-        "data": {"history": session.history if session else [], "text": " ".join(session.history) if session else ""},
+        "success": True,
+        "text_history": history,
+        "text": " ".join(history),
     }
 
 
@@ -175,13 +204,18 @@ async def realtime_end(body: dict) -> dict:
     with _rt_lock:
         session = _rt_sessions.pop(sid, None) if sid else None
     if session is None or not session.chunks:
-        return {"code": "ok", "msg": "ok", "data": {"status": "completed", "text": " ".join(session.history) if session else ""}}
+        history = session.history if session else []
+        return {"success": True, "status": "completed", "text": " ".join(history), "text_history": history}
 
     result = get_asr().transcribe(b"".join(session.chunks))
+    if result["text"]:
+        session.history.append(result["text"])
     return {
-        "code": "ok",
-        "msg": "ok",
-        "data": {"status": "completed", "is_final": True, "text": result["text"], "history": session.history},
+        "success": True,
+        "status": "completed",
+        "is_final": True,
+        "text": result["text"],
+        "text_history": session.history,
     }
 
 
@@ -403,3 +437,56 @@ async def llm_chat_alias(request: Request) -> dict:
     svc = request.app.state.chat
     data = await svc.complete(body.get("message", ""), body.get("session_id"), body.get("config_name"))
     return {"code": "ok", "msg": "ok", "data": data}
+
+
+@router.post("/llm/audio-chat-stream")
+async def audio_chat_stream_alias(request: Request) -> Any:
+    """音频对话：ASR 转写后走对话流式接口。
+
+    请求：{audio: base64, session_id, emotion, vision}
+    响应：SSE 事件流，首帧为 user_text（ASR 结果）。
+    """
+    import binascii
+
+    from fastapi.responses import StreamingResponse
+
+    from core.sse import SSE_HEADERS, EventType, event
+    from core.sse import error as sse_error
+
+    body = await request.json()
+    audio_b64 = body.get("audio")
+    session_id = body.get("session_id")
+
+    async def generate():
+        if not audio_b64:
+            yield sse_error("缺少 audio", "invalid_input")
+            yield event(EventType.DONE)
+            return
+
+        try:
+            raw = base64.b64decode(audio_b64, validate=True)
+        except (binascii.Error, ValueError):
+            yield sse_error("audio 不是合法 base64", "invalid_input")
+            yield event(EventType.DONE)
+            return
+
+        try:
+            asr_result = get_asr().transcribe(raw)
+        except Exception as exc:
+            yield sse_error(f"语音识别失败: {exc}", "asr_error")
+            yield event(EventType.DONE)
+            return
+
+        text = asr_result["text"].strip()
+        if not text:
+            yield sse_error("未识别到语音内容", "empty_asr")
+            yield event(EventType.DONE)
+            return
+
+        yield event(EventType.USER_TEXT, content=text)
+
+        svc = request.app.state.chat
+        async for chunk in svc.stream(text, session_id, body.get("config_name")):
+            yield chunk
+
+    return StreamingResponse(generate(), media_type="text/event-stream", headers=SSE_HEADERS)

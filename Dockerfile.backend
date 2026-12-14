@@ -1,59 +1,75 @@
-# VRM Model Server Dockerfile
-# 使用 Python 直接安装依赖
+# EmotiMate 后端镜像
+# 基于 CUDA 12.4 runtime，Python 3.10
 
-FROM docker.m.daocloud.io/nvidia/cuda:12.4.0-runtime-ubuntu22.04
+FROM nvidia/cuda:12.4.0-runtime-ubuntu22.04
 
-ENV DEBIAN_FRONTEND=noninteractive
-ENV PYTHONUNBUFFERED=1
-ENV CUDA_VISIBLE_DEVICES=0
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    CUDA_VISIBLE_DEVICES=0 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# 设置代理环境变量（使用系统代理）
-ENV HTTP_PROXY="${HTTP_PROXY:-}"
-ENV HTTPS_PROXY="${HTTPS_PROXY:-}"
-ENV http_proxy="${http_proxy:-}"
-ENV https_proxy="${https_proxy:-}"
-
-# 安装系统依赖和 Python（使用清华镜像源）
-RUN sed -i 's|http://archive.ubuntu.com|https://mirrors.tuna.tsinghua.edu.cn/ubuntu|g' /etc/apt/sources.list && \
-    apt-get update && apt-get install -y --fix-missing \
-    wget \
-    curl \
-    git \
-    build-essential \
-    libgl1-mesa-glx \
-    libglib2.0-0 \
-    libsm6 \
-    libxext6 \
-    libxrender-dev \
-    libgomp1 \
-    portaudio19-dev \
-    python3.10 \
-    python3-pip \
+# 系统依赖（OpenCV / DeepFace / 音频处理所需）
+# 使用清华镜像源加速国内构建
+RUN sed -i 's|http://archive.ubuntu.com/ubuntu|https://mirrors.tuna.tsinghua.edu.cn/ubuntu|g; s|http://security.ubuntu.com/ubuntu|https://mirrors.tuna.tsinghua.edu.cn/ubuntu|g' /etc/apt/sources.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
+        python3.10 \
+        python3-pip \
+        python3.10-venv \
+        libgl1 \
+        libglib2.0-0 \
+        libsm6 \
+        libxext6 \
+        libxrender1 \
+        libgomp1 \
+        libsndfile1 \
+        ffmpeg \
+        curl \
     && rm -rf /var/lib/apt/lists/* \
-    && ln -sf /usr/bin/python3.10 /usr/bin/python
+    && ln -sf /usr/bin/python3.10 /usr/bin/python \
+    && ln -sf /usr/bin/python3.10 /usr/bin/python3
 
 WORKDIR /app
 
-# 安装 PyTorch（RTX 5060 需要 Nightly cu129 版本）
-RUN pip install --no-cache-dir --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu129
+# 其余 Python 包走清华镜像（国内约 6 MB/s）
+ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+    PIP_TRUSTED_HOST=pypi.tuna.tsinghua.edu.cn
 
-# 复制统一的依赖文件
+# PyTorch 单独一层。
+#
+# 注意：PyPI / 清华源上的 torch 2.6.0 manylinux wheel 会连带安装
+# nvidia-cudnn-cu12 等约 2GB 的 CUDA 依赖。要纯 CPU 版必须用 PyTorch 官方源。
+#   官方 CPU 源：约 180MB，无 CUDA 依赖（推荐用于 Docker 验证）
+#   官方 CUDA 源：约 2.5GB，需要 GPU
+#
+# 切换方式：
+#   docker build --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124 \
+#                -f Dockerfile.backend -t emotimate-backend:2.0.0-gpu .
+ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
+ARG TORCH_VERSION=2.6.0
+
+RUN pip install --no-cache-dir \
+        "torch==${TORCH_VERSION}" \
+        --index-url ${TORCH_INDEX}
+
+# 其余依赖
 COPY python_server/requirements.txt /app/requirements.txt
-
-# 安装其他依赖
 RUN pip install --no-cache-dir -r /app/requirements.txt
 
-# 复制应用代码
+# 应用代码
 COPY python_server/ /app/
 
-# 创建必要的目录
-RUN mkdir -p /app/output /app/core/assets/VRM
+# 运行时目录
+RUN mkdir -p /app/output /app/config/sessions /app/assets /app/models
 
-# 设置工作目录
-WORKDIR /app
+# 非 root 运行
+RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
+USER appuser
 
-# 暴露端口
 EXPOSE 8081
 
-# 启动命令
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD curl -fsS http://localhost:8081/api/health || exit 1
+
 CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8081"]

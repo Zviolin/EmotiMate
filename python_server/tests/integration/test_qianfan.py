@@ -89,7 +89,8 @@ class TestTokenBudget:
 
 class TestErrorHandling:
     async def test_invalid_key_raises(self):
-        bad = QianfanClient(QianfanConfig(api_key="bce-v3/invalid/key"))
+        # 故意的无效 key，用于测试错误处理（非真实凭据）
+        bad = QianfanClient(QianfanConfig(api_key="bad"))
         try:
             with pytest.raises(QianfanError):
                 await bad.chat([{"role": "user", "content": "hi"}])

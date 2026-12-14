@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main, refactor]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: pip
+
+      - name: 安装依赖
+        working-directory: python_server
+        run: |
+          pip install -r requirements.txt
+          pip install pytest pytest-asyncio ruff mypy httpx
+
+      - name: 格式检查
+        working-directory: python_server
+        run: ruff format --check api core services clients ml models main.py
+
+      - name: Lint
+        working-directory: python_server
+        run: ruff check api core services clients ml models main.py
+
+      - name: 单元测试（不含真实 LLM 调用）
+        working-directory: python_server
+        run: pytest -m "not integration" -q
+
+      - name: 密钥扫描
+        run: python tools/scan_secrets.py python_server/api python_server/core python_server/services python_server/ml python_server/clients
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: EmotiMate/package-lock.json
+
+      - name: 安装依赖
+        working-directory: EmotiMate
+        run: npm ci
+
+      - name: 类型检查
+        working-directory: EmotiMate
+        run: npx tsc --noEmit
+
+      - name: 单元测试
+        working-directory: EmotiMate
+        run: npx vitest run
+
+      - name: 构建
+        working-directory: EmotiMate
+        run: npx vite build
