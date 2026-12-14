@@ -682,15 +682,18 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
 
       <div className={`cf-layout ${isEntering ? 'cf-entering' : ''}`}>
         {/* 顶部按钮栏 */}
-        <div className={`cf-top-bar ${sidebarOpen ? 'sidebar-open' : ''}`}>
+        <div className="cf-top-bar">
           <div className="cf-top-left-btns">
-            <button
-              className={`cf-btn ${sidebarOpen ? 'active' : ''}`}
-              title={sidebarOpen ? '收起侧边栏' : '展开侧边栏'}
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-            >
-              {sidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
-            </button>
+            {/* 侧栏展开后由面板内的 X 关闭，这里只保留展开入口，避免两个关闭按钮重复 */}
+            {!sidebarOpen && (
+              <button
+                className="cf-btn cf-sidebar-toggle"
+                title="展开侧边栏"
+                onClick={() => setSidebarOpen(true)}
+              >
+                <ChevronRight size={18} />
+              </button>
+            )}
           </div>
           <div className="cf-top-right-btns">
             <button

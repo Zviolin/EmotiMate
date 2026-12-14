@@ -10,9 +10,8 @@ export async function waitForApp(page: Page) {
 
 /** 打开设置面板。 */
 export async function openSettings(page: Page) {
-  // 先展开侧栏
-  const sidebarBtn = page.locator('.cf-btn').first();
-  await sidebarBtn.click();
+  // 先展开侧栏（顶部展开按钮仅在侧栏收起时存在）
+  await page.locator('.cf-sidebar-toggle').click();
   await page.waitForTimeout(400);
   await page.locator('.sidebar-nav-btn').last().click();
   await page.waitForSelector('.settings-modal', { timeout: 10_000 });

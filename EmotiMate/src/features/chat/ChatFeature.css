@@ -27,10 +27,6 @@
   pointer-events: auto;
 }
 
-.cf-top-bar.sidebar-open {
-  padding-left: 392px; /* 380px 侧栏 + 12px 内边距 */
-}
-
 .cf-top-left-btns {
   display: flex;
   gap: 8px;

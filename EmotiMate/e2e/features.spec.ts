@@ -3,8 +3,13 @@ import { waitForApp, openSettings } from './helpers';
 
 /** 展开侧栏。 */
 async function expandSidebar(page: Page) {
-  const btn = page.locator('.cf-btn').first();
-  await btn.click();
+  await page.locator('.cf-sidebar-toggle').click();
+  await page.waitForTimeout(500);
+}
+
+/** 用侧栏内的 X 关闭侧栏。 */
+async function closeSidebar(page: Page) {
+  await page.locator('.sidebar-header-close-btn').click();
   await page.waitForTimeout(500);
 }
 
@@ -14,9 +19,8 @@ test.describe('侧栏与会话', () => {
     await expandSidebar(page);
     await expect(page.locator('.sidebar-content')).toBeVisible({ timeout: 8000 });
 
-    // 再点一次收起
-    await page.locator('.cf-btn').first().click();
-    await page.waitForTimeout(500);
+    // 用侧栏内的 X 收起
+    await closeSidebar(page);
   });
 
   test('新建对话按钮可用', async ({ page }) => {
