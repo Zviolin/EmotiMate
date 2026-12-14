@@ -25,11 +25,11 @@ python_server/models/FDM/LAM_Audio2Expression-main/pretrained_models/
 *.pth
 *.onnx
 
-# Output files
+# Output files（生成的音频与表情 JSON，不是配置文件）
 python_server/output/
 *.wav
 *.mp3
-*.json
+python_server/output/**/*.json
 
 # Configuration with secrets
 python_server/config/*.json
@@ -66,3 +66,8 @@ htmlcov/
 Dockerfile.lite
 .docker-cache/
 Dockerfile.minimal
+
+# Playwright
+EmotiMate/test-results/
+EmotiMate/playwright-report/
+EmotiMate/blob-report/

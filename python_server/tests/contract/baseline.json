@@ -1,0 +1,948 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/health",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "checks": {
+        "vrm_directory": {
+          "accessible": "bool",
+          "path": "string",
+          "status": "string"
+        },
+        "vrm_files": {
+          "count": "number",
+          "status": "string"
+        }
+      },
+      "service": "string",
+      "status": "string",
+      "version": "string"
+    },
+    "ms": 25.7
+  },
+  {
+    "method": "GET",
+    "path": "/api/stats",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "paths": {
+        "GET /api/health": {
+          "avg_duration": "number",
+          "count": "number",
+          "errors": "number",
+          "total_duration": "number"
+        },
+        "GET /api/tts/configs": {
+          "avg_duration": "number",
+          "count": "number",
+          "errors": "number",
+          "total_duration": "number"
+        }
+      },
+      "performance": {
+        "avg_response_time": "number",
+        "error_rate": "number",
+        "max_response_time": "number",
+        "min_response_time": "number",
+        "requests_per_second": "number"
+      },
+      "requests": {
+        "active_requests": "number",
+        "avg_duration": "number",
+        "error_rate": "number",
+        "error_requests": "number",
+        "slow_requests": "number",
+        "total_requests": "number"
+      },
+      "server": {
+        "name": "string",
+        "uptime": "string",
+        "version": "string"
+      }
+    },
+    "ms": 16.2
+  },
+  {
+    "method": "GET",
+    "path": "/api/vrm/models",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "count": "number",
+      "errors": "null",
+      "files": [
+        {
+          "modified": "number",
+          "name": "string",
+          "path": "string",
+          "size": "number",
+          "size_formatted": "string"
+        }
+      ],
+      "total_size": "number",
+      "total_size_formatted": "string"
+    },
+    "ms": 14.8
+  },
+  {
+    "method": "GET",
+    "path": "/api/vrm/animations/list",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "actions": {
+        "description": "string",
+        "files": [
+          {
+            "modified": "number",
+            "name": "string",
+            "path": "string",
+            "size": "number"
+          }
+        ],
+        "name": "string"
+      },
+      "animations": {
+        "description": "string",
+        "files": [
+          {
+            "modified": "number",
+            "name": "string",
+            "path": "string",
+            "size": "number"
+          }
+        ],
+        "name": "string"
+      }
+    },
+    "ms": 2.6
+  },
+  {
+    "method": "GET",
+    "path": "/api/expression/list",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "count": "number",
+      "files": [
+        {
+          "audioPath": "null",
+          "name": "string",
+          "path": "string"
+        }
+      ]
+    },
+    "ms": 13.6
+  },
+  {
+    "method": "GET",
+    "path": "/api/llm/configs",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "active_config": "string",
+      "configs": {
+        "MiniMax-M2.5": {
+          "base_url": "string",
+          "has_api_key": "bool",
+          "max_tokens": "number",
+          "model": "string",
+          "name": "string",
+          "temperature": "number"
+        },
+        "MiniMax-M2.7": {
+          "base_url": "string",
+          "has_api_key": "bool",
+          "max_tokens": "number",
+          "model": "string",
+          "name": "string",
+          "temperature": "number"
+        }
+      },
+      "supported_models": {
+        "MiniMax-M2.5": "string",
+        "MiniMax-M2.5-highspeed": "string",
+        "MiniMax-M2.7": "string",
+        "MiniMax-M2.7-highspeed": "string"
+      }
+    },
+    "ms": 1.9
+  },
+  {
+    "method": "GET",
+    "path": "/api/llm/config/active",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "base_url": "string",
+      "has_api_key": "bool",
+      "max_tokens": "number",
+      "model": "string",
+      "name": "string",
+      "temperature": "number"
+    },
+    "ms": 12.7
+  },
+  {
+    "method": "GET",
+    "path": "/api/tts/configs",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "active_config": "string",
+      "configs": {
+        "default": {
+          "emotion": "string",
+          "is_active": "bool",
+          "pitch": "string",
+          "rate": "string",
+          "voice": "string",
+          "volume": "string"
+        }
+      },
+      "emotions": {
+        "angry": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "calm": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "caring": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "comforting": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "encouraging": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "excited": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "gentle": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "happy": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "neutral": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "sad": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "serious": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "warm": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        }
+      },
+      "success": "bool",
+      "voices": [
+        "string"
+      ]
+    },
+    "ms": 1.8
+  },
+  {
+    "method": "GET",
+    "path": "/api/tts/config/active",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "config": {
+        "emotion": "string",
+        "name": "string",
+        "output_dir": "string",
+        "pitch": "string",
+        "rate": "string",
+        "voice": "string",
+        "volume": "string"
+      },
+      "success": "bool"
+    },
+    "ms": 1.6
+  },
+  {
+    "method": "GET",
+    "path": "/api/tts/emotions",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "emotions": {
+        "angry": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "calm": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "caring": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "comforting": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "encouraging": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "excited": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "gentle": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "happy": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "neutral": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "sad": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "serious": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "warm": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        }
+      },
+      "success": "bool"
+    },
+    "ms": 27.2
+  },
+  {
+    "method": "GET",
+    "path": "/api/tts/voices",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "success": "bool",
+      "voices": [
+        "string"
+      ]
+    },
+    "ms": 3.0
+  },
+  {
+    "method": "GET",
+    "path": "/api/vision/configs",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "active_config": "string",
+      "configs": {
+        "default": {
+          "buffer_size": "number",
+          "confidence_threshold": "number",
+          "detector_backend": "string",
+          "enable_enhancement": "bool",
+          "is_active": "bool",
+          "required_persistence": "number",
+          "skip_frames": "number"
+        }
+      },
+      "detector_backends": [
+        "string"
+      ],
+      "emotion_chinese": {
+        "angry": "string",
+        "disgust": "string",
+        "fear": "string",
+        "happy": "string",
+        "neutral": "string",
+        "sad": "string",
+        "surprise": "string"
+      },
+      "emotion_types": [
+        "string"
+      ],
+      "success": "bool"
+    },
+    "ms": 2.6
+  },
+  {
+    "method": "GET",
+    "path": "/api/vision/config/active",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "config": {
+        "buffer_size": "number",
+        "confidence_threshold": "number",
+        "detector_backend": "string",
+        "enable_enhancement": "bool",
+        "name": "string",
+        "required_persistence": "number",
+        "skip_frames": "number"
+      },
+      "success": "bool"
+    },
+    "ms": 25.1
+  },
+  {
+    "method": "GET",
+    "path": "/api/vision/emotions",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "emotion_chinese": {
+        "angry": "string",
+        "disgust": "string",
+        "fear": "string",
+        "happy": "string",
+        "neutral": "string",
+        "sad": "string",
+        "surprise": "string"
+      },
+      "emotions": [
+        "string"
+      ],
+      "success": "bool"
+    },
+    "ms": 14.6
+  },
+  {
+    "method": "GET",
+    "path": "/api/rag/content",
+    "status": 400,
+    "content_type": "application/json",
+    "shape": {
+      "error": "string",
+      "status_code": "number"
+    },
+    "ms": 3.7
+  },
+  {
+    "method": "GET",
+    "path": "/api/session/list",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "sessions": [],
+      "success": "bool"
+    },
+    "ms": 3.0
+  },
+  {
+    "method": "GET",
+    "path": "/api/chat/sessions",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "sessions": [],
+      "success": "bool"
+    },
+    "ms": 23.4
+  },
+  {
+    "method": "GET",
+    "path": "/api/config/server",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "config": {
+        "debug": "bool",
+        "fdm_api": {
+          "audio2expression_endpoint": "string",
+          "base_url": "string",
+          "timeout": "number"
+        },
+        "host": "string",
+        "port": "number",
+        "security": {
+          "enable_input_validation": "bool",
+          "mask_sensitive_logs": "bool",
+          "max_text_length": "number"
+        },
+        "temporary_files": {
+          "cleanup_interval": "number",
+          "max_age_seconds": "number"
+        }
+      },
+      "success": "bool"
+    },
+    "ms": 3.8
+  },
+  {
+    "method": "GET",
+    "path": "/api/config/llm",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "active_config": "string",
+      "configs": [
+        {
+          "api_key": "string",
+          "base_url": "string",
+          "is_active": "bool",
+          "max_tokens": "number",
+          "model": "string",
+          "name": "string",
+          "temperature": "number",
+          "timeout": "number"
+        }
+      ],
+      "success": "bool",
+      "supported_models": [
+        [
+          "string"
+        ]
+      ]
+    },
+    "ms": 2.6
+  },
+  {
+    "method": "GET",
+    "path": "/api/config/tts",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "active_config": "string",
+      "available_voices": [
+        "string"
+      ],
+      "configs": {
+        "default": {
+          "emotion": "string",
+          "is_active": "bool",
+          "pitch": "string",
+          "rate": "string",
+          "voice": "string",
+          "volume": "string"
+        }
+      },
+      "emotion_presets": {
+        "angry": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "calm": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "caring": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "comforting": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "encouraging": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "excited": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "gentle": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "happy": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "neutral": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "sad": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "serious": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        },
+        "warm": {
+          "desc": "string",
+          "name": "string",
+          "params": {
+            "pitch": "string",
+            "rate": "string",
+            "volume": "string"
+          }
+        }
+      },
+      "success": "bool"
+    },
+    "ms": 2.7
+  },
+  {
+    "method": "GET",
+    "path": "/api/config/vision",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "active_config": "string",
+      "configs": [
+        {
+          "asr": {
+            "append_mode": "bool",
+            "beam_size": "number",
+            "chunks_to_accumulate": "number",
+            "enable": "bool",
+            "interval_ms": "number",
+            "language": "string",
+            "vad_filter": "bool",
+            "vad_min_silence_ms": "number",
+            "vad_min_speech_ms": "number"
+          },
+          "buffer_size": "number",
+          "confidence_threshold": "number",
+          "detector_backend": "string",
+          "emotion_summary": {
+            "enable": "bool",
+            "format": "string",
+            "interval_ms": "number"
+          },
+          "enable_enhancement": "bool",
+          "is_active": "bool",
+          "name": "string",
+          "required_persistence": "number",
+          "skip_frames": "number"
+        }
+      ],
+      "success": "bool"
+    },
+    "ms": 21.4
+  },
+  {
+    "method": "GET",
+    "path": "/api/config/rag",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "config": {
+        "_comment": "string",
+        "active": "string",
+        "configs": {
+          "default": {
+            "description": "string",
+            "keywords": [
+              "string"
+            ],
+            "name": "string",
+            "retrieval": {
+              "chunk_overlap": "number",
+              "chunk_size": "number",
+              "max_retrieved_chunks": "number",
+              "similarity_threshold": "number"
+            }
+          }
+        },
+        "enabled": "bool",
+        "features": {
+          "delete": {
+            "description": "string",
+            "enabled": "bool"
+          },
+          "list": {
+            "description": "string",
+            "enabled": "bool"
+          },
+          "upload": {
+            "allowed_extensions": [
+              "string"
+            ],
+            "description": "string",
+            "enabled": "bool"
+          }
+        },
+        "max_retrieved_chunks": "number",
+        "similarity_threshold": "number",
+        "sources": {
+          "_comment": "string",
+          "registered_files": [
+            {
+              "description": "string",
+              "name": "string",
+              "path": "string",
+              "type": "string"
+            }
+          ]
+        },
+        "storage": {
+          "allowed_types": [
+            "string"
+          ],
+          "base_path": "string",
+          "description": "string",
+          "files_directory": "string",
+          "max_file_size": "number"
+        }
+      },
+      "files": [
+        {
+          "modified_at": "string",
+          "name": "string",
+          "size": "number",
+          "type": "string"
+        }
+      ],
+      "stats": {
+        "enabled": "bool",
+        "total_files": "number",
+        "total_size": "number"
+      },
+      "success": "bool"
+    },
+    "ms": 4.1
+  },
+  {
+    "method": "GET",
+    "path": "/api/config/backups",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "backups": [],
+      "success": "bool"
+    },
+    "ms": 3.4
+  },
+  {
+    "method": "GET",
+    "path": "/api/asr/health",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "model_loaded": "bool",
+      "service": "string",
+      "success": "bool"
+    },
+    "ms": 2.6
+  },
+  {
+    "method": "GET",
+    "path": "/api/fdm/health",
+    "status": 200,
+    "content_type": "application/json",
+    "shape": {
+      "config_exists": "bool",
+      "model_exists": "bool",
+      "model_loaded": "bool",
+      "service": "string",
+      "success": "bool"
+    },
+    "ms": 20.1
+  },
+  {
+    "method": "GET",
+    "path": "/api/nonexistent",
+    "status": 404,
+    "content_type": "application/json",
+    "shape": {
+      "error": "string",
+      "request_id": "string",
+      "status_code": "number",
+      "timestamp": "string"
+    },
+    "ms": 3.5
+  }
+]

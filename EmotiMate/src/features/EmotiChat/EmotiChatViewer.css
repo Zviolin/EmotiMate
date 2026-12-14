@@ -15,7 +15,9 @@
   justify-content: space-between;
   padding: 0 12px;
   flex-shrink: 0;
-  z-index: 20;
+  /* 必须高于侧栏（180），否则侧栏展开后顶部按钮点不到 */
+  z-index: 200;
+  position: relative;
   background: transparent;
 }
 
