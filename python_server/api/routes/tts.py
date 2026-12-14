@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from ml.tts import AVAILABLE_VOICES, DEFAULT_VOICE, EMOTION_PRESETS, get_tts
-from models.schemas import TTSRequest
+from core.schemas import TTSRequest
 
 router = APIRouter()
 

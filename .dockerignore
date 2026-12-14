@@ -59,7 +59,9 @@ logs
 python_server/_legacy
 
 # 模型权重与 VRM 资源（通过 volume 挂载，不打进镜像）
-python_server/models
+# 注意：模型定义代码已移至 core/schemas.py，models/ 目录只放权重
+python_server/models/ASR
+python_server/models/FDM
 python_server/assets
 
 # 前端构建产物

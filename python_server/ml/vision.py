@@ -21,7 +21,10 @@ try:
     from deepface import DeepFace
 
     DEEPFACE_AVAILABLE = True
-except ImportError:
+except Exception as exc:
+    # deepface 的依赖链很脆（tensorflow / retinaface / tf-keras 版本互斥），
+    # 任何初始化失败都应降级而非让整个服务起不来。
+    logger.warning("DeepFace 不可用，视觉情感功能降级: %s", exc)
     DeepFace = None  # type: ignore[assignment]
     DEEPFACE_AVAILABLE = False
 

@@ -22,6 +22,8 @@ edge-tts==7.4.2
 deepface==0.0.99
 opencv-python==4.11.0.86
 Pillow==11.3.0
+# deepface -> retinaface 需要（tensorflow 2.16+ 必须显式装）
+tf-keras==2.20.1
 
 # --- 面部驱动（FDM）---
 librosa==0.11.0

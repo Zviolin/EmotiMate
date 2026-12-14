@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 
 from api.deps import get_sessions
 from core.sessions import SessionRepository
-from models.schemas import (
+from core.schemas import (
     DeleteMessageRequest,
     SessionCreateRequest,
     SessionRenameRequest,

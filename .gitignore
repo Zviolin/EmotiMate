@@ -63,3 +63,4 @@ temp/
 htmlcov/
 .pytest_cache/
 *.tsbuildinfo
+Dockerfile.lite

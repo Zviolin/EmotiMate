@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from api.deps import get_llm
-from models.schemas import ActiveConfigRequest, LLMConfigRequest
+from core.schemas import ActiveConfigRequest, LLMConfigRequest
 from services.llm_service import LLMConfig, LLMService
 
 router = APIRouter()

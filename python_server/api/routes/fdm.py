@@ -9,7 +9,7 @@ from fastapi import APIRouter, File, UploadFile
 
 from core.errors import InvalidInput
 from ml.fdm import LAM_DIR, get_fdm
-from models.schemas import FDMRequest
+from core.schemas import FDMRequest
 
 router = APIRouter()
 
