@@ -61,6 +61,11 @@ RUN WHEEL=$(ls /tmp/wheels/torch-*.whl 2>/dev/null | head -1) && \
             "torch==${TORCH_VERSION}" --index-url ${TORCH_INDEX}; \
     fi
 
+# LAM (FDM) 依赖 torchaudio：必须与 torch 同源（同 index 的 CPU wheel），
+# PyPI 默认的 CUDA 版 torchaudio 在 CPU torch 环境会加载 libtorch_cuda.so 失败
+RUN pip install --no-cache-dir --timeout 600 --retries 10 \
+    "torchaudio==${TORCH_VERSION}" --index-url ${TORCH_INDEX}
+
 # 其余依赖
 COPY python_server/requirements.txt /app/requirements.txt
 COPY python_server/requirements-vision.txt /app/requirements-vision.txt

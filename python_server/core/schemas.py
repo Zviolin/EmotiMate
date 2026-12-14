@@ -41,7 +41,7 @@ class LLMConfigRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=64)
     api_key: str = ""
     base_url: str = "https://qianfan.baidubce.com/v2/tokenplan/personal"
-    model: str = "deepseek-v4.1-flash-1017"
+    model: str = "deepseek-v4.1-flash"
     temperature: float = 0.7
     max_tokens: int = 800
 

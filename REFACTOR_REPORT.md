@@ -464,3 +464,16 @@ cd ../python_server && python tests/bench/bench_sessions.py
 所有基础设施均为可选：本地开发不配置环境变量时自动退回文件存储 / 进程内 FDM / 本地磁盘。
 新增测试：后端 68 通过（原 51 + 17 新增，覆盖 sentence 流、存储/缓存/对象存储装配、fdm 服务），
 前端 25 通过，E2E 31 个在 8082 入口全部通过。
+
+### 2026-12-15 补充：FDM 权重恢复与模型名
+
+- FDM 权重此前不在 EmotiMate 目录内（会话开始时 `EmotiMate/.../models/FDM` 仅 2.4M，
+  而 `05-Final-Package` 为 1.5G；无任何删除操作触及它）。已从 `05-Final-Package` 复制
+  `pretrained_models/{lam_audio2exp_flow,wav2vec2}`（与 `FDM-Audio2Expression` 副本哈希一致）到
+  `EmotiMate/python_server/models/FDM/LAM_Audio2Expression-main/pretrained_models/`
+- 镜像补齐 LAM 运行期依赖：addict / termcolor / yapf / transformers==4.36.2（requirements.txt），
+  以及同源 CPU wheel 的 torchaudio==2.6.0（Dockerfile.backend，PyPI CUDA 版会加载 libtorch_cuda.so 失败）
+- `ml/lam_infer.py` 将 LAM 的 `save_path` 重定向到临时目录（容器内模型目录是 `:ro` 只读挂载）
+- 实测 `/audio2expression` 返回 57 帧 × 58 维；聊天 `sentence` 事件带 `expression_url`，
+  表情 JSON 落盘并同步 MinIO；CPU torch 下约 20s/句
+- 默认模型名改为 `deepseek-v4.1-flash`（`.env` / settings / qianfan client / schemas / 前端下拉）

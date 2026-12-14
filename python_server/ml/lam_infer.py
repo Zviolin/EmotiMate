@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 LAM_DIR = Path(__file__).resolve().parent.parent / "models" / "FDM" / "LAM_Audio2Expression-main"
@@ -136,7 +137,9 @@ def run(audio_path: str) -> dict:
 
     args = default_argument_parser().parse_args([])
     args.config_file = str(LAM_DIR / "configs" / "lam_audio2exp_config_streaming.py")
-    args.options = None
+    # LAM 默认把配置快照/推理日志写到 cwd/exp/audio2exp；容器里模型目录是只读挂载，
+    # 因此把 save_path 重定向到可写临时目录（权重路径解析不依赖 save_path）。
+    args.options = {"save_path": tempfile.mkdtemp(prefix="lam_run_")}
     cfg = default_setup(default_config_parser(args.config_file, args.options))
 
     infer = INFER.build(dict(type=cfg.infer.type, cfg=cfg))

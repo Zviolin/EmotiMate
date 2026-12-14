@@ -19,7 +19,7 @@ import httpx
 class QianfanConfig:
     api_key: str
     base_url: str = "https://qianfan.baidubce.com/v2/tokenplan/personal"
-    model: str = "deepseek-v4.1-flash-1017"
+    model: str = "deepseek-v4.1-flash"
     timeout: float = 60.0
     # deepseek-v4.1 的 max_tokens 包含推理 token；实测推理链常耗 200-600 token，
     # 设得太小会导致正文为空（finish_reason=stop 但 content=''）

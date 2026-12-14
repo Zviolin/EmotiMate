@@ -23,11 +23,17 @@ opencv-python==4.11.0.86
 Pillow==11.3.0
 # deepface 及其 tensorflow 依赖见 requirements-vision.txt（可选，体积约 2GB）
 
-# --- 面部驱动（FDM）---
+# --- 面部驱动（FDM / LAM 推理）---
 librosa==0.11.0
 soundfile==0.13.1
 scipy==1.15.3
 numpy==2.2.6
+# LAM 代码运行期依赖（原 LAM requirements.txt）
+addict==2.4.0
+termcolor==3.0.1
+yapf==0.40.1
+transformers==4.36.2
+# torchaudio 必须与 torch 同源（CPU wheel），在 Dockerfile 中单独安装
 
 # --- 深度学习运行时 ---
 # torch 由 Dockerfile 单独安装（CPU / CUDA 版体积差异大，需按环境选择）。

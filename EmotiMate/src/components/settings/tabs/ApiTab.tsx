@@ -118,6 +118,7 @@ export function ApiTab({
                 value={newLLMConfig.model}
                 onChange={(e) => onNewConfigChange({ ...newLLMConfig, model: e.target.value })}
               >
+                <option value="deepseek-v4.1-flash">deepseek-v4.1-flash</option>
                 <option value="deepseek-v4.1-flash-1017">deepseek-v4.1-flash-1017</option>
                 <option value="MiniMax-M2.7">MiniMax-M2.7</option>
                 <option value="MiniMax-M2.5">MiniMax-M2.5</option>

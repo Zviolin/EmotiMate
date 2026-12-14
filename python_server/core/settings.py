@@ -19,7 +19,7 @@ class Settings:
 
     qianfan_api_key: str = field(default_factory=lambda: os.getenv("QIANFAN_API_KEY", ""))
     qianfan_model: str = field(
-        default_factory=lambda: os.getenv("QIANFAN_MODEL", "deepseek-v4.1-flash-1017")
+        default_factory=lambda: os.getenv("QIANFAN_MODEL", "deepseek-v4.1-flash")
     )
 
     base_dir: Path = BASE_DIR

@@ -153,7 +153,13 @@ nginx 配置已改为变量式 upstream + Docker 内置 DNS，不会再出现。
 
 确认 `python_server/models/` 下有：
 - `ASR/models/large-v3/`
-- `FDM/LAM_Audio2Expression-main/pretrained_models/`（权重为空时 fdm 服务返回 503，对话自动降级为纯语音）
+- `FDM/LAM_Audio2Expression-main/pretrained_models/`（`lam_audio2exp_flow` + `wav2vec2`，共 1.5G；
+  权重缺失时 fdm 服务 `/health` 的 `model_available=false`、`/audio2expression` 返回 503，
+  对话自动降级为纯语音）
+- `FDM/LAM_Audio2Expression-main/configs/wav2vec2_config.json`
+
+> FDM 在 CPU torch 下约 20 秒/句（首次请求含模型加载）。
+> 使用 GPU 版 torch（见「GPU 版」）可显著加快。
 
 ### 显存不足 / 没有 GPU
 

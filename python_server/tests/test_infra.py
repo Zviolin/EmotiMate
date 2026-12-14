@@ -192,7 +192,7 @@ class TestObjectStorageIntegration:
 
 
 class TestFdmService:
-    def test_health_and_unavailable_inference(self):
+    def test_health(self):
         from fdm_service.main import app
 
         with TestClient(app) as c:
@@ -200,17 +200,30 @@ class TestFdmService:
             assert r.status_code == 200
             body = r.json()
             assert body["status"] == "ok"
-            assert body["model_available"] is False  # 本地无 LAM 权重
+            assert isinstance(body["model_available"], bool)
 
-            r2 = c.post("/audio2expression", files={"audio": ("a.wav", b"RIFF", "audio/wav")})
-            assert r2.status_code == 503
-            assert r2.json()["success"] is False
+    def test_unavailable_inference_returns_503(self, monkeypatch):
+        import fdm_service.main as fdm_main
 
-    def test_backend_fdm_health_reports_unavailable(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(fdm_main, "_model_available", lambda: False)
+        with TestClient(fdm_main.app) as c:
+            r = c.post("/audio2expression", files={"audio": ("a.wav", b"RIFF", "audio/wav")})
+            assert r.status_code == 503
+            assert r.json()["success"] is False
+
+    def test_backend_fdm_health_reflects_engine_state(self, tmp_path, monkeypatch):
         from fastapi.testclient import TestClient
 
         import core.settings as settings_mod
         import main as main_mod
+        from api.routes import fdm as fdm_route
+
+        class FakeEngine:
+            def __init__(self, ok: bool):
+                self.ok = ok
+
+            async def is_available(self) -> bool:
+                return self.ok
 
         settings = settings_mod.Settings(
             sessions_dir=tmp_path / "sessions",
@@ -222,9 +235,15 @@ class TestFdmService:
         monkeypatch.setattr(settings_mod, "_settings", settings)
         app = main_mod.create_app()
         with TestClient(app) as c:
+            monkeypatch.setattr(fdm_route, "get_fdm", lambda: FakeEngine(False))
             r = c.get("/api/fdm/health")
             assert r.status_code == 200
             assert r.json()["data"]["model_available"] is False
+
+            monkeypatch.setattr(fdm_route, "get_fdm", lambda: FakeEngine(True))
+            r = c.get("/api/fdm/health")
+            assert r.json()["data"]["model_available"] is True
+
             health = c.get("/api/health").json()["data"]
             assert health["session_store"] == "FileSessionStore"
             assert health["session_cache"] == "none"
