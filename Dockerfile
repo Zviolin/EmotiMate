@@ -16,4 +16,4 @@ COPY EmotiMate/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80 8081
 
 # 启动命令
-CMD service nginx start && python -u /app/app.py
+CMD service nginx start && python -m uvicorn main:app --host 0.0.0.0 --port 8081

@@ -1,6 +1,12 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
+import {
+  listSessions as apiListSessions,
+  createSession as apiCreateSession,
+  deleteSession as apiDeleteSession,
+  upload as apiUpload,
+} from '../../api';
 import { MessageSquare, Box, Plus, Loader2, X, Settings, Grid, List, Trash2, CheckCircle2 } from 'lucide-react';
 import { DeleteConfirmModal } from '../modals/DeleteConfirmModal';
 
@@ -19,7 +25,6 @@ interface SidebarProps {
   onSelectSession?: (sessionId: string) => void;
   onSessionCreated?: (sessionId: string) => void;
   onDeleteSession?: (sessionId: string) => void;
-  apiBase?: string;
   vrmFiles?: { name: string; path: string }[];
   selectedVRM?: string | null;
   onVRMSelect?: (path: string) => void;
@@ -27,7 +32,7 @@ interface SidebarProps {
 
 type TabType = 'chat' | 'model';
 
-export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat, onSelectSession, onSessionCreated, onDeleteSession, apiBase = 'http://127.0.0.1:8081', vrmFiles, selectedVRM, onVRMSelect }: SidebarProps) {
+export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat, onSelectSession, onSessionCreated, onDeleteSession, vrmFiles, selectedVRM, onVRMSelect }: SidebarProps) {
   const [isOpen, setIsOpen] = useState(!collapsed);
   const [activeTab, setActiveTab] = useState<TabType>('chat');
   const [modelViewMode, setModelViewMode] = useState<'grid' | 'list'>('grid');
@@ -46,15 +51,14 @@ export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat,
   const loadSessions = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${apiBase}/api/chat/sessions`);
-      const data = await res.json();
-      setSessions(data.sessions || []);
+      const { list } = await apiListSessions();
+      setSessions(list as unknown as Session[]);
     } catch (err) {
       console.error('加载会话失败:', err);
     } finally {
       setIsLoading(false);
     }
-  }, [apiBase]);
+  }, []);
 
   useEffect(() => {
     if (isOpen && activeTab === 'chat') {
@@ -73,12 +77,10 @@ export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat,
     if (!file) return;
     setIsUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      await fetch(`${apiBase}/api/vrm/upload`, { method: 'POST', body: formData });
+      await apiUpload('/api/vrm/upload', file, 'file');
     } catch { console.error('Upload failed'); }
     finally { setIsUploading(false); }
-  }, [apiBase]);
+  }, []);
 
   const toggleSidebar = useCallback(() => {
     const newState = !isOpen;
@@ -107,27 +109,20 @@ export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat,
 
   const createNewSession = useCallback(async () => {
     try {
-      const res = await fetch(`${apiBase}/api/chat/sessions/new`, { method: 'POST' });
-      const data = await res.json();
-      if (data.session && data.session.session_id) {
-        onSessionCreated?.(data.session.session_id);
-        onSelectSession?.(data.session.session_id);
-      }
+      const session = await apiCreateSession();
+      onSessionCreated?.(session.session_id);
+      onSelectSession?.(session.session_id);
     } catch (err) {
       console.error('创建新会话失败:', err);
     }
-  }, [apiBase, onSessionCreated, onSelectSession]);
+  }, [onSessionCreated, onSelectSession]);
 
   const confirmDeleteSession = useCallback(async () => {
     if (!sessionToDelete) return;
     setIsDeleting(true);
     setDeleteSuccess(false);
     try {
-      await fetch(`${apiBase}/api/session/delete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionToDelete })
-      });
+      await apiDeleteSession(sessionToDelete);
       onDeleteSession?.(sessionToDelete);
       await loadSessions();
       setDeleteSuccess(true);
@@ -144,7 +139,7 @@ export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat,
         setDeleteSuccess(false);
       }, 1200);
     }
-  }, [apiBase, onDeleteSession, sessionToDelete, loadSessions, createNewSession]);
+  }, [onDeleteSession, sessionToDelete, loadSessions, createNewSession]);
 
   const tabLabels: Record<TabType, string> = {
     chat: '聊天',

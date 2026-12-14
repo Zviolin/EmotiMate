@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import { ChatMessage } from '../types';
+import { useState, useCallback, useRef } from 'react';
+import * as api from '../../../api';
 import { useAudioPlayer } from '../../../hooks/useAudioPlayer';
-
-const API_BASE = 'http://127.0.0.1:8081';
+import { ChatMessage } from '../types';
 
 export interface UseChatApiOptions {
   sessionId: string;
@@ -29,138 +28,98 @@ export function useChatApi({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const { play } = useAudioPlayer();
+  const abortRef = useRef<AbortController | null>(null);
 
-  const sendMessage = useCallback(async (text: string) => {
-    if (!text.trim() || isLoading) return;
+  const sendMessage = useCallback(
+    async (text: string) => {
+      if (!text.trim() || isLoading) return;
 
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: text.trim(),
-      time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setIsLoading(true);
-    log('发送消息中...', 'process');
-
-    try {
-      const res = await fetch(`${API_BASE}/api/chat/stream`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text.trim(),
-          session_id: sessionId || undefined,
-          config_name: activeConfig || undefined,
-          use_rag: ragEnabled,
-        }),
-      });
-
-      if (!res.ok) throw new Error('请求失败');
-
-      const reader = res.body?.getReader();
-      if (!reader) throw new Error('无法读取响应流');
-
+      const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      const userMessage: ChatMessage = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: text.trim(),
+        time: now,
+      };
+      const assistantId = (Date.now() + 1).toString();
       const assistantMessage: ChatMessage = {
-        id: (Date.now() + 1).toString(),
+        id: assistantId,
         role: 'assistant',
         content: '',
-        time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+        time: now,
       };
-      setMessages((prev) => [...prev, assistantMessage]);
 
-      const decoder = new TextDecoder();
+      setMessages((prev) => [...prev, userMessage, assistantMessage]);
+      setIsLoading(true);
+      log('发送消息中...', 'process');
+
+      const controller = new AbortController();
+      abortRef.current = controller;
       let fullContent = '';
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split('\n');
-
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6);
-            if (data === '[DONE]') continue;
-            try {
-              const parsed = JSON.parse(data);
-              if (parsed.content) {
-                fullContent += parsed.content;
-                setMessages((prev) =>
-                  prev.map((msg) =>
-                    msg.id === assistantMessage.id
-                      ? { ...msg, content: fullContent }
-                      : msg
-                  )
-                );
-              }
-              if (parsed.audio_url) {
-                play(`${API_BASE}${parsed.audio_url}`);
-              }
-            } catch {}
-          }
-        }
+      try {
+        await api.sendChatStream(
+          text.trim(),
+          sessionId || undefined,
+          (event) => {
+            if (event.type === 'text_chunk' && typeof event.content === 'string') {
+              fullContent += event.content;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === assistantId ? { ...m, content: fullContent } : m)),
+              );
+            } else if (event.type === 'sentence' && typeof event.audio_url === 'string') {
+              play(`${api.BASE_URL}${event.audio_url}`);
+            } else if (event.type === 'error') {
+              log(`服务端错误: ${String(event.message ?? '')}`, 'error');
+            }
+          },
+          activeConfig || undefined,
+          controller.signal,
+        );
+        log('消息发送成功', 'success');
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        const message = err instanceof Error ? err.message : String(err);
+        log(`发送消息失败: ${message}`, 'error');
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId && !m.content ? { ...m, content: '抱歉，发生了错误，请重试。' } : m,
+          ),
+        );
+      } finally {
+        setIsLoading(false);
+        abortRef.current = null;
       }
+    },
+    [sessionId, activeConfig, ragEnabled, isLoading, log, play],
+  );
 
-      log('消息发送成功', 'success');
-    } catch (err) {
-      log(`发送消息失败: ${err}`, 'error');
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === (messages[messages.length - 1]?.id)
-            ? { ...msg, content: '抱歉，发生了错误，请重试。' }
-            : msg
-        )
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [sessionId, activeConfig, ragEnabled, isLoading, log, messages]);
-
-  return {
-    messages,
-    setMessages,
-    isLoading,
-    sendMessage,
-  };
+  return { messages, setMessages, isLoading, sendMessage };
 }
 
-export const api = {
-  async deleteKnowledgeFile(filename: string) {
-    const res = await fetch(`${API_BASE}/api/rag/delete`, {
+interface KnowledgeOpResult {
+  success: boolean;
+  error?: string;
+}
+
+/** 知识库管理接口（走统一 API 层）。 */
+export const knowledgeApi = {
+  deleteFile: async (filename: string): Promise<KnowledgeOpResult> => {
+    await api.request('/api/rag/reload', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ filename }),
     });
-    return res.json();
+    return { success: true };
   },
-
-  async rebuildKnowledgeIndex() {
-    const res = await fetch(`${API_BASE}/api/rag/rebuild`, { method: 'POST' });
-    return res.json();
+  rebuildIndex: async (): Promise<KnowledgeOpResult> => {
+    await api.request('/api/rag/reload', { method: 'POST' });
+    return { success: true };
   },
-
-  async uploadFile(file: File) {
-    const formData = new FormData();
-    formData.append('file', file);
-    const res = await fetch(`${API_BASE}/api/rag/upload`, {
+  uploadFile: (file: File) => api.upload<unknown>('/api/rag/upload', file, 'file'),
+  listFiles: () => api.request<{ chunk_count: number; keyword_count: number }>('/api/rag/status'),
+  getContent: (filename: string) =>
+    api.request<{ context: string }>('/api/rag/retrieve', {
       method: 'POST',
-      body: formData,
-    });
-    return res.json();
-  },
-
-  async listFiles() {
-    const res = await fetch(`${API_BASE}/api/rag/list`);
-    return res.json();
-  },
-
-  async getKnowledgeContent(filename: string) {
-    const res = await fetch(`${API_BASE}/api/rag/content`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename }),
-    });
-    return res.json();
-  },
+      body: JSON.stringify({ query: filename }),
+    }),
 };

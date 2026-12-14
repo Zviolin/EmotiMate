@@ -2,6 +2,12 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { X, Globe, Key, Mic, MessageCircle, User, Type, Upload, Trash2, Save, Plus } from 'lucide-react';
+import { BubbleTab } from './tabs/BubbleTab';
+import { TextTab } from './tabs/TextTab';
+import { CameraTab } from './tabs/CameraTab';
+import { ApiTab } from './tabs/ApiTab';
+import { VoiceTab } from './tabs/VoiceTab';
+import { KnowledgeTab } from './tabs/KnowledgeTab';
 import { useAudioStore } from '../../hooks/useAudioStore';
 import { useEmotionStore } from '../../hooks/useEmotionStore';
 import { useUIStore } from '../../hooks/useUIStore';
@@ -912,880 +918,110 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
 
             <div className="settings-modal-content" style={{ opacity: contentVisible ? 1 : 0, transition: 'opacity 0.15s ease' }}>
               {activeSettingsSub === 'knowledge' && (
-                <>
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">知识库设置</div>
-                    <div className="settings-option">
-                      <label className="settings-option-label">
-                        <input 
-                          type="checkbox" 
-                          checked={ragEnabled}
-                          onChange={(e) => setRagEnabled(e.target.checked)}
-                        />
-                        <span>启用 RAG 增强</span>
-                      </label>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">相似度阈值</label>
-                      <div className="settings-option-control">
-                        <input 
-                          type="range" 
-                          min="0" 
-                          max="1" 
-                          step="0.1" 
-                          value={similarityThreshold}
-                          onChange={(e) => setSimilarityThreshold(parseFloat(e.target.value))}
-                        />
-                        <span style={{ marginLeft: 12, fontSize: 13, color: '#666' }}>{similarityThreshold.toFixed(1)}</span>
-                      </div>
-                      <span className="settings-form-hint">控制知识检索的匹配精度，值越高匹配越严格</span>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">最大检索数量</label>
-                      <div className="settings-option-control">
-                        <select 
-                          className="settings-select"
-                          value={maxRetrievedChunks}
-                          onChange={(e) => setMaxRetrievedChunks(parseInt(e.target.value))}
-                        >
-                          <option value="3">3 条</option>
-                          <option value="5">5 条</option>
-                          <option value="10">10 条</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div style={{ marginTop: 16 }}>
-                      <button
-                        onClick={handleSaveRAGConfig}
-                        style={{
-                          padding: '10px 20px',
-                          background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          fontSize: 14,
-                          fontWeight: 500
-                        }}
-                      >
-                        <Save size={16} />
-                        保存配置
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span>知识库文件</span>
-                      <label style={{
-                        padding: '8px 16px',
-                        background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
-                        color: '#fff',
-                        borderRadius: 8,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        fontSize: 13
-                      }}>
-                        <Upload size={14} />
-                        上传文档
-                        <input
-                          type="file"
-                          accept=".md"
-                          onChange={handleUploadRAGFile}
-                          style={{ display: 'none' }}
-                        />
-                      </label>
-                    </div>
-                    <p style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>支持上传 Markdown(.md) 格式文档</p>
-                    
-                    {ragFiles.length === 0 ? (
-                      <div style={{ textAlign: 'center', padding: 24, color: '#999' }}>暂无文件</div>
-                    ) : (
-                      <div className="knowledge-file-list">
-                        {ragFiles.map((file) => (
-                          <div key={file.name} className="knowledge-file-item">
-                            <div className="knowledge-file-icon">
-                              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                <polyline points="14 2 14 8 20 8" />
-                                <line x1="16" y1="13" x2="8" y2="13" />
-                                <line x1="16" y1="17" x2="8" y2="17" />
-                                <polyline points="10 9 9 9 8 9" />
-                              </svg>
-                            </div>
-                            <div className="knowledge-file-info">
-                              <div className="knowledge-file-name">{file.name}</div>
-                              <div className="knowledge-file-meta">
-                                <span className="knowledge-file-size">{(file.size / 1024).toFixed(2)} KB</span>
-                                <span className="knowledge-file-type">{file.type.toUpperCase()}</span>
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => handleDeleteRAGFile(file.name)}
-                              style={{
-                                padding: 8,
-                                background: 'transparent',
-                                border: 'none',
-                                cursor: 'pointer',
-                                color: '#e74c3c',
-                                borderRadius: 6,
-                                transition: 'background 0.2s'
-                              }}
-                              title="删除"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </>
+                <KnowledgeTab
+                  ragEnabled={ragEnabled}
+                  similarityThreshold={similarityThreshold}
+                  maxRetrievedChunks={maxRetrievedChunks}
+                  ragFiles={ragFiles}
+                  onRagEnabledChange={setRagEnabled}
+                  onSimilarityThresholdChange={setSimilarityThreshold}
+                  onMaxRetrievedChunksChange={setMaxRetrievedChunks}
+                  onUploadFile={handleUploadRAGFile}
+                  onDeleteFile={handleDeleteRAGFile}
+                  onSave={handleSaveRAGConfig}
+                />
               )}
 
               {activeSettingsSub === 'api' && (
-                <>
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">LLM API 配置</div>
-                    
-                    {!isAddingLLM ? (
-                      <button
-                        onClick={() => setIsAddingLLM(true)}
-                        style={{
-                          padding: '10px 20px',
-                          background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          fontSize: 14,
-                          fontWeight: 500,
-                          marginBottom: 16
-                        }}
-                      >
-                        <Plus size={16} />
-                        添加配置
-                      </button>
-                    ) : (
-                      <div style={{
-                        padding: 20,
-                        background: '#f8f9fa',
-                        borderRadius: 12,
-                        marginBottom: 16
-                      }}>
-                        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>添加新配置</div>
-                        <div className="settings-form-group">
-                          <label className="settings-form-label">配置名称</label>
-                          <input
-                            type="text"
-                            className="settings-form-input"
-                            value={newLLMConfig.name}
-                            onChange={(e) => setNewLLMConfig({ ...newLLMConfig, name: e.target.value })}
-                            placeholder="例如：MiniMax-M2.7"
-                          />
-                        </div>
-                        <div className="settings-form-group">
-                          <label className="settings-form-label">API Key</label>
-                          <input
-                            type="password"
-                            className="settings-form-input"
-                            value={newLLMConfig.api_key}
-                            onChange={(e) => setNewLLMConfig({ ...newLLMConfig, api_key: e.target.value })}
-                            placeholder="sk-..."
-                          />
-                        </div>
-                        <div className="settings-form-group">
-                          <label className="settings-form-label">Base URL</label>
-                          <input
-                            type="text"
-                            className="settings-form-input"
-                            value={newLLMConfig.base_url}
-                            onChange={(e) => setNewLLMConfig({ ...newLLMConfig, base_url: e.target.value })}
-                            placeholder="https://api.minimax.chat/v1"
-                          />
-                        </div>
-                        <div className="settings-form-group">
-                          <label className="settings-form-label">模型</label>
-                          <select
-                            className="settings-form-select"
-                            value={newLLMConfig.model}
-                            onChange={(e) => setNewLLMConfig({ ...newLLMConfig, model: e.target.value })}
-                          >
-                            <option value="MiniMax-M2.7">MiniMax-M2.7</option>
-                            <option value="MiniMax-M2.5">MiniMax-M2.5</option>
-                          </select>
-                        </div>
-                        <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
-                          <button
-                            onClick={handleAddLLM}
-                            style={{
-                              padding: '8px 16px',
-                              background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
-                              color: '#fff',
-                              border: 'none',
-                              borderRadius: 8,
-                              cursor: 'pointer',
-                              fontSize: 14
-                            }}
-                          >
-                            保存
-                          </button>
-                          <button
-                            onClick={() => {
-                              setIsAddingLLM(false);
-                              setNewLLMConfig({
-                                name: '',
-                                api_key: '',
-                                base_url: 'https://api.minimax.chat/v1',
-                                model: 'MiniMax-M2.7',
-                                temperature: 0.7,
-                                max_tokens: 1000,
-                                timeout: 30
-                              });
-                            }}
-                            style={{
-                              padding: '8px 16px',
-                              background: '#95a5a6',
-                              color: '#fff',
-                              border: 'none',
-                              borderRadius: 8,
-                              cursor: 'pointer',
-                              fontSize: 14
-                            }}
-                          >
-                            取消
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    <div style={{ display: 'grid', gap: 12 }}>
-                      {llmConfigs.map((config) => (
-                        <div
-                          key={config.name}
-                          style={{
-                            padding: 16,
-                            background: config.name === llmActiveConfig ? 'rgba(230, 126, 34, 0.05)' : '#f8f9fa',
-                            border: config.name === llmActiveConfig ? '2px solid #e67e22' : '2px solid transparent',
-                            borderRadius: 12,
-                            transition: 'all 0.2s'
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                            <div style={{ fontSize: 15, fontWeight: 600, color: '#333' }}>{config.name}</div>
-                            <div style={{ display: 'flex', gap: 8 }}>
-                              {config.name !== llmActiveConfig && (
-                                <button
-                                  onClick={() => handleSetActiveLLM(config.name)}
-                                  style={{
-                                    padding: '6px 12px',
-                                    background: '#27ae60',
-                                    color: '#fff',
-                                    border: 'none',
-                                    borderRadius: 6,
-                                    cursor: 'pointer',
-                                    fontSize: 12
-                                  }}
-                                >
-                                  设为当前
-                                </button>
-                              )}
-                              <button
-                                onClick={() => handleDeleteLLM(config.name)}
-                                style={{
-                                  padding: '6px 12px',
-                                  background: '#e74c3c',
-                                  color: '#fff',
-                                  border: 'none',
-                                  borderRadius: 6,
-                                  cursor: 'pointer',
-                                  fontSize: 12
-                                }}
-                              >
-                                删除
-                              </button>
-                            </div>
-                          </div>
-                          <div style={{ fontSize: 13, color: '#666', marginBottom: 4 }}>
-                            模型：{config.model}
-                          </div>
-                          <div style={{ fontSize: 13, color: '#666' }}>
-                            URL: {config.base_url}
-                          </div>
-                          {config.name === llmActiveConfig && (
-                            <div style={{ marginTop: 8, fontSize: 12, color: '#27ae60', fontWeight: 500 }}>
-                              ✓ 当前活动配置
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">连接设置</div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">API Base URL</label>
-                      <input
-                        type="text"
-                        className="settings-form-input"
-                        value={apiUrl}
-                        onChange={(e) => setApiUrl(e.target.value)}
-                        placeholder="http://127.0.0.1:8081"
-                      />
-                      <span className="settings-form-hint">后端 API 服务地址</span>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">API Key</label>
-                      <input
-                        type="password"
-                        className="settings-form-input"
-                        value={apiKey}
-                        onChange={(e) => setApiKey(e.target.value)}
-                        placeholder="sk-..."
-                      />
-                      <span className="settings-form-hint">用于身份验证的密钥</span>
-                    </div>
-                  </div>
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">连接状态</div>
-                    <div className="settings-status">
-                      <span className={`status-dot ${connectionStatus}`}></span>
-                      <span>{connectionStatus === 'connected' ? '已连接' : '未连接'}</span>
-                    </div>
-                  </div>
-                </>
+                <ApiTab
+                  llmConfigs={llmConfigs}
+                  llmActiveConfig={llmActiveConfig}
+                  isAddingLLM={isAddingLLM}
+                  newLLMConfig={newLLMConfig}
+                  apiUrl={apiUrl}
+                  apiKey={apiKey}
+                  connectionStatus={connectionStatus}
+                  onIsAddingChange={setIsAddingLLM}
+                  onNewConfigChange={setNewLLMConfig}
+                  onAdd={handleAddLLM}
+                  onDelete={handleDeleteLLM}
+                  onSetActive={handleSetActiveLLM}
+                  onApiUrlChange={setApiUrl}
+                  onApiKeyChange={setApiKey}
+                />
               )}
 
               {activeSettingsSub === 'voice' && (
-                <>
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">语音识别 (ASR)</div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">识别间隔时间</label>
-                      <select 
-                        className="settings-select"
-                        value={asrInterval}
-                        onChange={(e) => setAsrInterval(parseInt(e.target.value))}
-                      >
-                        <option value="1000">1 秒</option>
-                        <option value="2000">2 秒</option>
-                        <option value="3000">3 秒</option>
-                        <option value="5000">5 秒</option>
-                      </select>
-                      <span className="settings-form-hint">控制语音识别的时间间隔</span>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">累积块数</label>
-                      <select 
-                        className="settings-select"
-                        value={chunksToAccumulate}
-                        onChange={(e) => setChunksToAccumulate(parseInt(e.target.value))}
-                      >
-                        <option value="1">1 块（实时）</option>
-                        <option value="2">2 块</option>
-                        <option value="4">4 块</option>
-                        <option value="8">8 块</option>
-                      </select>
-                      <span className="settings-form-hint">每累积多少个音频块后返回一次识别结果</span>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">识别语言</label>
-                      <select 
-                        className="settings-select"
-                        value={asrLanguage}
-                        onChange={(e) => setAsrLanguage(e.target.value)}
-                      >
-                        <option value="zh-CN">中文</option>
-                        <option value="en-US">English</option>
-                        <option value="ja-JP">日本語</option>
-                      </select>
-                    </div>
-                    <div className="settings-option">
-                      <label className="settings-option-label">
-                        <input 
-                          type="checkbox" 
-                          checked={voiceInputEnabled}
-                          onChange={(e) => setVoiceInputEnabledLocal(e.target.checked)}
-                        />
-                        <span>启用语音输入</span>
-                      </label>
-                    </div>
-                    <div style={{ marginTop: 16 }}>
-                      <button
-                        onClick={handleSaveVoiceConfig}
-                        style={{
-                          padding: '10px 20px',
-                          background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          fontSize: 14,
-                          fontWeight: 500
-                        }}
-                      >
-                        <Save size={16} />
-                        保存配置
-                      </button>
-                    </div>
-                  </div>
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">语音合成</div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">音色选择</label>
-                      <div className="voice-options">
-                        <div 
-                          className={`voice-option ${ttsVoice === 'female-young' ? 'selected' : ''}`}
-                          onClick={() => setTtsVoice('female-young')}
-                        >
-                          <div className="voice-option-title">女声 - 青春</div>
-                          <div className="voice-option-desc">清新甜美的年轻女声</div>
-                        </div>
-                        <div 
-                          className={`voice-option ${ttsVoice === 'female-mature' ? 'selected' : ''}`}
-                          onClick={() => setTtsVoice('female-mature')}
-                        >
-                          <div className="voice-option-title">女声 - 成熟</div>
-                          <div className="voice-option-desc">温柔知性的成熟女声</div>
-                        </div>
-                        <div 
-                          className={`voice-option ${ttsVoice === 'male-young' ? 'selected' : ''}`}
-                          onClick={() => setTtsVoice('male-young')}
-                        >
-                          <div className="voice-option-title">男声 - 青春</div>
-                          <div className="voice-option-desc">活力十足的年轻男声</div>
-                        </div>
-                        <div 
-                          className={`voice-option ${ttsVoice === 'male-mature' ? 'selected' : ''}`}
-                          onClick={() => setTtsVoice('male-mature')}
-                        >
-                          <div className="voice-option-title">男声 - 成熟</div>
-                          <div className="voice-option-desc">沉稳厚重的成熟男声</div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">语速</label>
-                      <div className="settings-option-control">
-                        <input 
-                          type="range" 
-                          min="0.5" 
-                          max="2" 
-                          step="0.1" 
-                          value={ttsSpeed}
-                          onChange={(e) => setTtsSpeed(parseFloat(e.target.value))}
-                        />
-                        <span style={{ marginLeft: 12, fontSize: 13, color: '#666' }}>{ttsSpeed}x</span>
-                      </div>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">音调</label>
-                      <div className="settings-option-control">
-                        <input 
-                          type="range" 
-                          min="0.5" 
-                          max="2" 
-                          step="0.1" 
-                          value={ttsPitch}
-                          onChange={(e) => setTtsPitch(parseFloat(e.target.value))}
-                        />
-                        <span style={{ marginLeft: 12, fontSize: 13, color: '#666' }}>{ttsPitch}x</span>
-                      </div>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">音量</label>
-                      <div className="settings-option-control">
-                        <input
-                          type="range"
-                          min="0"
-                          max="100"
-                          step="1"
-                          value={volume}
-                          onChange={(e) => setVolume(Number(e.target.value))}
-                        />
-                        <span style={{ marginLeft: 12, fontSize: 13, color: '#666' }}>{volume}%</span>
-                      </div>
-                    </div>
-                    <div className="settings-option">
-                      <label className="settings-option-label">
-                        <input
-                          type="checkbox"
-                          checked={autoPlay}
-                          onChange={(e) => setAutoPlay(e.target.checked)}
-                        />
-                        <span>自动播放音频</span>
-                      </label>
-                    </div>
-                    <div style={{ marginTop: 16 }}>
-                      <button
-                        onClick={handleSaveTTSConfig}
-                        style={{
-                          padding: '10px 20px',
-                          background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          fontSize: 14,
-                          fontWeight: 500
-                        }}
-                      >
-                        <Save size={16} />
-                        保存 TTS 设置
-                      </button>
-                    </div>
-                  </div>
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">情感检测</div>
-                    <div className="settings-option">
-                      <label className="settings-option-label">
-                        <input
-                          type="checkbox"
-                          checked={enabled}
-                          onChange={(e) => setEnabled(e.target.checked)}
-                        />
-                        <span>启用情感检测</span>
-                      </label>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">检测频率</label>
-                      <select
-                        className="settings-select"
-                        value={interval}
-                        onChange={(e) => setInterval(Number(e.target.value))}
-                      >
-                        <option value="1">每 1 秒</option>
-                        <option value="2">每 2 秒</option>
-                        <option value="3">每 3 秒</option>
-                        <option value="5">每 5 秒</option>
-                      </select>
-                    </div>
-                    <span className="settings-form-hint">开启后将在语音对话时检测用户表情</span>
-                  </div>
-                </>
+                <VoiceTab
+                  asrInterval={asrInterval}
+                  chunksToAccumulate={chunksToAccumulate}
+                  asrLanguage={asrLanguage}
+                  voiceInputEnabled={voiceInputEnabled}
+                  ttsVoice={ttsVoice}
+                  ttsSpeed={ttsSpeed}
+                  ttsPitch={ttsPitch}
+                  volume={volume}
+                  autoPlay={autoPlay}
+                  emotionEnabled={enabled}
+                  emotionInterval={interval}
+                  onAsrIntervalChange={setAsrInterval}
+                  onChunksChange={setChunksToAccumulate}
+                  onAsrLanguageChange={setAsrLanguage}
+                  onVoiceInputChange={setVoiceInputEnabledLocal}
+                  onTtsVoiceChange={setTtsVoice}
+                  onTtsSpeedChange={setTtsSpeed}
+                  onTtsPitchChange={setTtsPitch}
+                  onVolumeChange={setVolume}
+                  onAutoPlayChange={setAutoPlay}
+                  onEmotionEnabledChange={setEnabled}
+                  onEmotionIntervalChange={setInterval}
+                  onSaveVoice={handleSaveVoiceConfig}
+                  onSaveTts={handleSaveTTSConfig}
+                />
               )}
 
               {activeSettingsSub === 'bubble' && (
-                <>
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">气泡显示</div>
-                    <div className="settings-option">
-                      <label className="settings-option-label">
-                        <input
-                          type="checkbox"
-                          checked={showUserBubble}
-                          onChange={(e) => setShowUserBubble(e.target.checked)}
-                        />
-                        <span>显示用户输入气泡</span>
-                      </label>
-                    </div>
-                    <div className="settings-option">
-                      <label className="settings-option-label">
-                        <input
-                          type="checkbox"
-                          checked={showAssistantBubble}
-                          onChange={(e) => setShowAssistantBubble(e.target.checked)}
-                        />
-                        <span>显示模型输出气泡</span>
-                      </label>
-                    </div>
-                    <div style={{ marginTop: 16 }}>
-                      <button
-                        onClick={handleSaveBubbleConfig}
-                        style={{
-                          padding: '10px 20px',
-                          background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          fontSize: 14,
-                          fontWeight: 500
-                        }}
-                      >
-                        <Save size={16} />
-                        保存配置
-                      </button>
-                    </div>
-                  </div>
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">气泡设置</div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">气泡存在时间：{bubbleDuration}秒</label>
-                      <div className="settings-option-control">
-                        <input
-                          type="range"
-                          min="3"
-                          max="10"
-                          step="1"
-                          value={bubbleDuration}
-                          onChange={(e) => setBubbleDuration(Number(e.target.value))}
-                        />
-                        <span style={{ marginLeft: 12, fontSize: 13, color: '#666' }}>{bubbleDuration}秒</span>
-                      </div>
-                      <span className="settings-form-hint">范围：3-10 秒，默认 3 秒</span>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">气泡最长显示时间：{maxBubbleDuration}秒</label>
-                      <div className="settings-option-control">
-                        <input
-                          type="range"
-                          min="5"
-                          max="30"
-                          step="1"
-                          value={maxBubbleDuration}
-                          onChange={(e) => setMaxBubbleDuration(Number(e.target.value))}
-                        />
-                        <span style={{ marginLeft: 12, fontSize: 13, color: '#666' }}>{maxBubbleDuration}秒</span>
-                      </div>
-                      <span className="settings-form-hint">范围：5-30 秒，默认 10 秒，气泡超过此时间将自动隐藏</span>
-                    </div>
-                  </div>
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">TTS 线程数</div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">处理线程数：{ttsThreadCount}</label>
-                      <div className="settings-option-control">
-                        <input
-                          type="range"
-                          min="1"
-                          max="4"
-                          step="1"
-                          value={ttsThreadCount}
-                          onChange={(e) => setTtsThreadCount(Number(e.target.value))}
-                        />
-                        <span style={{ marginLeft: 12, fontSize: 13, color: '#666' }}>{ttsThreadCount}线程</span>
-                      </div>
-                      <span className="settings-form-hint">范围：1-4，默认 1 线程</span>
-                    </div>
-                  </div>
-                </>
+                <BubbleTab
+                  showUserBubble={showUserBubble}
+                  showAssistantBubble={showAssistantBubble}
+                  bubbleDuration={bubbleDuration}
+                  maxBubbleDuration={maxBubbleDuration}
+                  ttsThreadCount={ttsThreadCount}
+                  onShowUserBubbleChange={setShowUserBubble}
+                  onShowAssistantBubbleChange={setShowAssistantBubble}
+                  onBubbleDurationChange={setBubbleDuration}
+                  onMaxBubbleDurationChange={setMaxBubbleDuration}
+                  onTtsThreadCountChange={setTtsThreadCount}
+                  onSave={handleSaveBubbleConfig}
+                />
               )}
 
               {activeSettingsSub === 'camera' && (
-                <>
-                  {/* 相机基础设置 */}
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">基础设置</div>
-                    <div className="settings-option">
-                      <label className="settings-option-label">
-                        <input
-                          type="checkbox"
-                          checked={cameraEnabled}
-                          onChange={(e) => setCameraEnabled(e.target.checked)}
-                        />
-                        <span>启用相机</span>
-                      </label>
-                    </div>
-                    <div className="settings-option">
-                      <label className="settings-option-label">
-                        <input
-                          type="checkbox"
-                          checked={uiVoiceInputEnabled}
-                          onChange={(e) => uiSetVoiceInputEnabled(e.target.checked)}
-                        />
-                        <span>语音输入关联</span>
-                      </label>
-                    </div>
-                    <div style={{ marginTop: 16 }}>
-                      <button
-                        onClick={handleSaveCameraConfig}
-                        style={{
-                          padding: '10px 20px',
-                          background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          fontSize: 14,
-                          fontWeight: 500
-                        }}
-                      >
-                        <Save size={16} />
-                        保存配置
-                      </button>
-                    </div>
-                  </div>
-                  
-                  {/* 情感检测设置 */}
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">情感检测</div>
-                    <div className="settings-option">
-                      <label className="settings-option-label">
-                        <input
-                          type="checkbox"
-                          checked={emotionDetectionEnabled}
-                          onChange={(e) => setEmotionDetectionEnabled(e.target.checked)}
-                        />
-                        <span>启用情感检测</span>
-                      </label>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">识别频率 (秒)</label>
-                      <div className="settings-option-control">
-                        <input
-                          type="range"
-                          min="0.5"
-                          max="5"
-                          step="0.5"
-                          value={recognitionInterval}
-                          onChange={(e) => setRecognitionInterval(parseFloat(e.target.value))}
-                          style={{ width: '200px' }}
-                        />
-                        <span style={{ minWidth: '40px', textAlign: 'center' }}>{recognitionInterval}s</span>
-                      </div>
-                      <span className="settings-form-hint">设置情感检测和语音识别的执行频率，值越小响应越快但消耗资源更多</span>
-                    </div>
-                  </div>
-                  
-                  {/* 性能设置 */}
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">性能设置</div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">视频分辨率</label>
-                      <select className="settings-select">
-                        <option value="640x480">640x480 (推荐)</option>
-                        <option value="1280x720">1280x720 (高清)</option>
-                        <option value="1920x1080">1920x1080 (全高清)</option>
-                      </select>
-                    </div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">FDM 线程数</label>
-                      <div className="settings-option-control">
-                        <input
-                          type="range"
-                          min="1"
-                          max="8"
-                          value={fdmThreadCount}
-                          onChange={(e) => setFdmThreadCount(parseInt(e.target.value))}
-                          style={{ width: '200px' }}
-                        />
-                        <span style={{ minWidth: '40px', textAlign: 'center' }}>{fdmThreadCount}</span>
-                      </div>
-                      <span className="settings-form-hint">设置文件数据管理的线程数，根据设备性能调整，默认为 1</span>
-                    </div>
-                  </div>
-                  
-                  {/* 相机位置说明 */}
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">位置说明</div>
-                    <div className="settings-form-group">
-                      <div className="settings-option-control">
-                        <span style={{ fontSize: 13, color: '#666' }}>默认位置：屏幕上方中间</span>
-                      </div>
-                      <span className="settings-form-hint">相机窗口支持自由拖动调整，可在界面上移动到任意位置，仅在语音输入时显示</span>
-                    </div>
-                  </div>
-                </>
+                <CameraTab
+                  cameraEnabled={cameraEnabled}
+                  voiceInputEnabled={uiVoiceInputEnabled}
+                  emotionDetectionEnabled={emotionDetectionEnabled}
+                  recognitionInterval={recognitionInterval}
+                  fdmThreadCount={fdmThreadCount}
+                  onCameraEnabledChange={setCameraEnabled}
+                  onVoiceInputEnabledChange={uiSetVoiceInputEnabled}
+                  onEmotionDetectionEnabledChange={setEmotionDetectionEnabled}
+                  onRecognitionIntervalChange={setRecognitionInterval}
+                  onFdmThreadCountChange={setFdmThreadCount}
+                  onSave={handleSaveCameraConfig}
+                />
               )}
 
               {activeSettingsSub === 'text' && (
-                <>
-                  {/* 文本长度设置 */}
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">回复长度</div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">最大回复字数：{maxResponseLength}字</label>
-                      <div className="settings-option-control">
-                        <input
-                          type="range"
-                          min="50"
-                          max="500"
-                          step="10"
-                          value={maxResponseLength}
-                          onChange={(e) => setMaxResponseLength(parseInt(e.target.value))}
-                          style={{ width: '200px' }}
-                        />
-                        <span style={{ minWidth: '40px', textAlign: 'center' }}>{maxResponseLength}字</span>
-                      </div>
-                      <span className="settings-form-hint">设置 AI 回复的最大长度，避免过长回复</span>
-                    </div>
-                    <div style={{ marginTop: 16 }}>
-                      <button
-                        onClick={handleSaveTextConfig}
-                        style={{
-                          padding: '10px 20px',
-                          background: 'linear-gradient(135deg, #e67e22 0%, #f39c12 100%)',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          fontSize: 14,
-                          fontWeight: 500
-                        }}
-                      >
-                        <Save size={16} />
-                        保存配置
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 文本输出速度设置 */}
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">输出效果</div>
-                    <div className="settings-form-group">
-                      <label className="settings-form-label">文字输出速度：{textOutputSpeed}ms/字</label>
-                      <div className="settings-option-control">
-                        <input
-                          type="range"
-                          min="20"
-                          max="300"
-                          step="10"
-                          value={textOutputSpeed}
-                          onChange={(e) => setTextOutputSpeed(parseInt(e.target.value))}
-                          style={{ width: '200px' }}
-                        />
-                        <span style={{ minWidth: '40px', textAlign: 'center' }}>{textOutputSpeed}ms</span>
-                      </div>
-                      <span className="settings-form-hint">设置逐字输出的速度，值越小越快</span>
-                    </div>
-                    <div className="settings-option">
-                      <label className="settings-option-label">
-                        <input
-                          type="checkbox"
-                          checked={enableVoice}
-                          onChange={(e) => setEnableVoice(e.target.checked)}
-                        />
-                        <span>启用语音功能</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* 文本格式设置 */}
-                  <div className="settings-modal-section">
-                    <div className="settings-modal-section-title">输出格式</div>
-                    <div className="settings-form-group">
-                      <div className="settings-option-control">
-                        <span style={{ fontSize: 13, color: '#666' }}>纯口语化表达</span>
-                      </div>
-                      <span className="settings-form-hint">AI 回复将采用口语化表达方式，不含特殊格式和表格</span>
-                    </div>
-                  </div>
-                </>
+                <TextTab
+                  maxResponseLength={maxResponseLength}
+                  textOutputSpeed={textOutputSpeed}
+                  enableVoice={enableVoice}
+                  onMaxResponseLengthChange={setMaxResponseLength}
+                  onTextOutputSpeedChange={setTextOutputSpeed}
+                  onEnableVoiceChange={setEnableVoice}
+                  onSave={handleSaveTextConfig}
+                />
               )}
 
               {activeSettingsSub === 'model' && (

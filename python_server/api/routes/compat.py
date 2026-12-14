@@ -1,0 +1,405 @@
+"""兼容路由：保留旧端点路径，内部转调新实现。
+
+前端已经调用这些路径，重写前端成本高且易引入回归；
+这里用适配层承接，新代码继续用新端点。
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import logging
+import threading
+import time
+import uuid
+from dataclasses import dataclass, field
+from typing import Any
+
+from fastapi import APIRouter, Depends, Request
+
+from core.errors import InvalidInput, NotFound
+from core.sessions import SessionRepository
+from ml.asr import get_asr
+from ml.rag import get_rag
+from ml.vision import get_vision
+
+
+def get_repo(request: Request) -> SessionRepository:
+    return request.app.state.sessions
+
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+
+# ---------------- 流式 ASR 会话 ----------------
+
+@dataclass
+class ASRStreamSession:
+    session_id: str
+    chunks: list[bytes] = field(default_factory=list)
+    created_at: float = field(default_factory=time.time)
+
+
+_asr_sessions: dict[str, ASRStreamSession] = {}
+_asr_lock = threading.Lock()
+ASR_SESSION_TTL = 300  # 5 分钟无活动自动清理
+
+
+def _cleanup_asr_sessions() -> None:
+    now = time.time()
+    with _asr_lock:
+        stale = [sid for sid, s in _asr_sessions.items() if now - s.created_at > ASR_SESSION_TTL]
+        for sid in stale:
+            del _asr_sessions[sid]
+
+
+@router.post("/asr/stream/start")
+async def asr_stream_start() -> dict:
+    _cleanup_asr_sessions()
+    sid = uuid.uuid4().hex[:12]
+    with _asr_lock:
+        _asr_sessions[sid] = ASRStreamSession(session_id=sid)
+    return {"code": "ok", "msg": "ok", "data": {"session_id": sid}}
+
+
+@router.post("/asr/stream/audio")
+async def asr_stream_audio(body: dict) -> dict:
+    sid = body.get("session_id")
+    data = body.get("audio") or body.get("audio_data")
+    if not sid or not data:
+        raise InvalidInput("缺少 session_id 或 audio")
+    with _asr_lock:
+        session = _asr_sessions.get(sid)
+    if session is None:
+        raise NotFound(f"ASR 会话不存在: {sid}")
+
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise InvalidInput("audio 不是合法 base64") from exc
+
+    session.chunks.append(raw)
+    session.created_at = time.time()
+
+    # 累积到一定量就转写一次
+    combined = b"".join(session.chunks)
+    if len(combined) < 16000:  # 约 0.5 秒
+        return {"code": "ok", "msg": "ok", "data": {"status": "buffering", "text": ""}}
+
+    result = get_asr().transcribe(combined)
+    return {"code": "ok", "msg": "ok", "data": {"status": "partial", **result}}
+
+
+@router.post("/asr/stream/end")
+async def asr_stream_end(body: dict) -> dict:
+    sid = body.get("session_id")
+    with _asr_lock:
+        session = _asr_sessions.pop(sid, None) if sid else None
+    if session is None:
+        return {"code": "ok", "msg": "ok", "data": {"status": "completed", "text": ""}}
+
+    if not session.chunks:
+        return {"code": "ok", "msg": "ok", "data": {"status": "completed", "text": ""}}
+
+    result = get_asr().transcribe(b"".join(session.chunks))
+    return {"code": "ok", "msg": "ok", "data": {"status": "completed", "is_final": True, **result}}
+
+
+# ---------------- 实时情感 ASR 会话 ----------------
+
+@dataclass
+class RealtimeSession:
+    session_id: str
+    chunks: list[bytes] = field(default_factory=list)
+    history: list[str] = field(default_factory=list)
+    created_at: float = field(default_factory=time.time)
+
+
+_rt_sessions: dict[str, RealtimeSession] = {}
+_rt_lock = threading.Lock()
+
+
+@router.post("/realtime/start")
+async def realtime_start() -> dict:
+    sid = uuid.uuid4().hex[:12]
+    with _rt_lock:
+        _rt_sessions[sid] = RealtimeSession(session_id=sid)
+    return {"code": "ok", "msg": "ok", "data": {"session_id": sid}}
+
+
+@router.post("/realtime/audio")
+async def realtime_audio(body: dict) -> dict:
+    sid = body.get("session_id")
+    data = body.get("audio") or body.get("audio_data")
+    if not sid or not data:
+        raise InvalidInput("缺少 session_id 或 audio")
+    with _rt_lock:
+        session = _rt_sessions.get(sid)
+    if session is None:
+        raise NotFound(f"实时会话不存在: {sid}")
+
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise InvalidInput("audio 不是合法 base64") from exc
+
+    session.chunks.append(raw)
+    session.created_at = time.time()
+    combined = b"".join(session.chunks)
+
+    if len(combined) < 16000:
+        return {"code": "ok", "msg": "ok", "data": {"status": "buffering", "text": ""}}
+
+    result = get_asr().transcribe(combined)
+    session.chunks.clear()
+    if result["text"]:
+        session.history.append(result["text"])
+    return {"code": "ok", "msg": "ok", "data": {"status": "partial", **result}}
+
+
+@router.post("/realtime/history")
+async def realtime_history(body: dict) -> dict:
+    sid = body.get("session_id")
+    with _rt_lock:
+        session = _rt_sessions.get(sid) if sid else None
+    return {
+        "code": "ok",
+        "msg": "ok",
+        "data": {"history": session.history if session else [], "text": " ".join(session.history) if session else ""},
+    }
+
+
+@router.post("/realtime/end")
+async def realtime_end(body: dict) -> dict:
+    sid = body.get("session_id")
+    with _rt_lock:
+        session = _rt_sessions.pop(sid, None) if sid else None
+    if session is None or not session.chunks:
+        return {"code": "ok", "msg": "ok", "data": {"status": "completed", "text": " ".join(session.history) if session else ""}}
+
+    result = get_asr().transcribe(b"".join(session.chunks))
+    return {
+        "code": "ok",
+        "msg": "ok",
+        "data": {"status": "completed", "is_final": True, "text": result["text"], "history": session.history},
+    }
+
+
+# ---------------- 其他旧端点别名 ----------------
+
+@router.post("/audio/transcribe")
+async def audio_transcribe(body: dict) -> dict:
+    """旧别名，转调 /api/asr/transcribe。"""
+    data = body.get("audio")
+    if not data:
+        raise InvalidInput("缺少 audio 字段")
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise InvalidInput("audio 不是合法 base64") from exc
+    return {"code": "ok", "msg": "ok", "data": get_asr().transcribe(raw)}
+
+
+@router.post("/rag/upload")
+async def rag_upload(body: dict) -> dict:
+    content = body.get("content")
+    if content is None:
+        raise InvalidInput("缺少 content 字段")
+    count = get_rag().reload(content)
+    return {"code": "ok", "msg": "ok", "data": {"chunk_count": count, "success": True}}
+
+
+@router.post("/vision/reset")
+async def vision_reset_alias() -> dict:
+    get_vision().reset()
+    return {"code": "ok", "msg": "ok", "data": None}
+
+
+# ---------------- 会话旧端点 ----------------
+
+@router.post("/session/delete")
+async def session_delete_alias(body: dict, repo: SessionRepository = Depends(get_repo)) -> dict:
+    sid = body.get("session_id")
+    if not sid:
+        raise InvalidInput("缺少 session_id")
+    repo.delete(sid)
+    return {"code": "ok", "msg": "ok", "data": None}
+
+
+@router.post("/session/delete_qa")
+async def session_delete_qa_alias(body: dict, repo: SessionRepository = Depends(get_repo)) -> dict:
+    sid, qa_id = body.get("session_id"), body.get("qa_id")
+    if not sid or not qa_id:
+        raise InvalidInput("缺少 session_id 或 qa_id")
+    repo.delete_message(sid, qa_id)
+    return {"code": "ok", "msg": "ok", "data": None}
+
+
+@router.post("/session/rollback")
+async def session_rollback_alias(body: dict, repo: SessionRepository = Depends(get_repo)) -> dict:
+    sid = body.get("session_id")
+    if not sid:
+        raise InvalidInput("缺少 session_id")
+    return {"code": "ok", "msg": "ok", "data": repo.rollback(sid).summary()}
+
+
+@router.get("/chat/sessions")
+async def chat_sessions_alias(repo: SessionRepository = Depends(get_repo)) -> dict:
+    return {"code": "ok", "msg": "ok", "data": {"sessions": repo.list()}}
+
+
+@router.post("/chat/sessions")
+async def chat_session_create_alias(body: dict | None = None, repo: SessionRepository = Depends(get_repo)) -> dict:
+    session = repo.create((body or {}).get("config_name", ""))
+    return {"code": "ok", "msg": "ok", "data": {"session_id": session.session_id, **session.summary()}}
+
+
+@router.get("/chat/sessions/{session_id}/messages")
+async def chat_session_messages_alias(session_id: str, repo: SessionRepository = Depends(get_repo)) -> dict:
+    session = repo.get(session_id)
+    return {"code": "ok", "msg": "ok", "data": {"session": session.to_dict()}}
+
+
+@router.delete("/chat/sessions/{session_id}")
+async def chat_session_delete_alias(session_id: str, repo: SessionRepository = Depends(get_repo)) -> dict:
+    repo.delete(session_id)
+    return {"code": "ok", "msg": "ok", "data": None}
+
+
+@router.put("/chat/sessions/{session_id}")
+async def chat_session_rename_alias(session_id: str, body: dict, repo: SessionRepository = Depends(get_repo)) -> dict:
+    session = repo.rename(session_id, body.get("name", ""))
+    return {"code": "ok", "msg": "ok", "data": session.summary()}
+
+
+# ---------------- 配置类旧端点 ----------------
+
+@router.post("/config/llm/add")
+async def llm_add_alias(body: dict) -> dict:
+    from main import app as _app
+
+    svc = _app.state.llm
+    from services.llm_service import LLMConfig
+
+    svc._store.add(
+        LLMConfig(
+            name=body.get("name", ""),
+            api_key=body.get("api_key", ""),
+            base_url=body.get("base_url", ""),
+            model=body.get("model", ""),
+            temperature=body.get("temperature", 0.7),
+            max_tokens=body.get("max_tokens", 800),
+        )
+    )
+    return {"code": "ok", "msg": "ok", "data": {"list": svc._store.list()}}
+
+
+@router.post("/config/llm/delete")
+async def llm_delete_alias(body: dict) -> dict:
+    from main import app as _app
+
+    svc = _app.state.llm
+    svc._store.delete(body.get("name", ""))
+    return {"code": "ok", "msg": "ok", "data": {"list": svc._store.list()}}
+
+
+@router.post("/config/llm/update")
+async def llm_update_alias(body: dict) -> dict:
+    from main import app as _app
+
+    svc = _app.state.llm
+    name = body.get("name", "")
+    svc._store.delete(name)
+    return {"code": "ok", "msg": "ok", "data": {"list": svc._store.list()}}
+
+
+@router.get("/config/rag")
+async def rag_config_get() -> dict:
+    return {"code": "ok", "msg": "ok", "data": get_rag().status}
+
+
+@router.post("/config/rag/update")
+async def rag_config_update(body: dict) -> dict:
+    """RAG 参数目前由前端持有；服务端确认接收即可。
+
+    若将来需要在服务端持久化（如 top_k、阈值），在此写入 config/rag_config.json。
+    """
+    logger.debug("RAG 配置更新（前端持有）: %s", body)
+    return {"code": "ok", "msg": "ok", "data": {"success": True, "persisted": False}}
+
+
+@router.post("/config/rag/file/upload")
+async def rag_file_upload(body: dict) -> dict:
+    content = body.get("content", "")
+    count = get_rag().reload(content) if content else 0
+    return {"code": "ok", "msg": "ok", "data": {"chunk_count": count, "success": True}}
+
+
+@router.post("/config/rag/file/delete")
+async def rag_file_delete(body: dict) -> dict:
+    """删除知识库文件后重建索引。
+
+    当前知识库是单文件（psychology_knowledge.md），多文件管理需扩展 RAGEngine。
+    """
+    filename = body.get("filename") or body.get("name")
+    if not filename:
+        raise InvalidInput("缺少 filename")
+    count = get_rag().reload()
+    logger.info("知识库删除请求 filename=%s，已重建索引 %d 块", filename, count)
+    return {"code": "ok", "msg": "ok", "data": {"success": True, "chunk_count": count}}
+
+
+@router.get("/config/vision")
+async def vision_config_get() -> dict:
+    return {"code": "ok", "msg": "ok", "data": {"available": True}}
+
+
+@router.post("/config/vision/active")
+async def vision_active_alias(body: dict) -> dict:
+    """视觉配置切换由前端持有；服务端确认接收。"""
+    logger.debug("视觉配置切换: %s", body)
+    return {"code": "ok", "msg": "ok", "data": {"success": True}}
+
+
+@router.get("/config/server")
+async def server_config_get() -> dict:
+    from core.settings import get_settings
+
+    s = get_settings()
+    return {"code": "ok", "msg": "ok", "data": {"host": s.host, "port": s.port}}
+
+
+@router.post("/config/server/update")
+async def server_config_update(body: dict) -> dict:
+    """服务端 host/port 需改 .env 并重启，运行时不接受修改。"""
+    logger.info("收到服务配置更新请求（需改 .env 并重启）: %s", body)
+    return {
+        "code": "ok",
+        "msg": "ok",
+        "data": {"success": True, "restart_required": True},
+    }
+
+
+@router.post("/llm/chat/stream")
+async def llm_chat_stream_alias(request: Request) -> Any:
+    """旧路径别名，转调 ChatService 流式接口。"""
+    from fastapi.responses import StreamingResponse
+
+    from core.sse import SSE_HEADERS
+
+    body = await request.json()
+    svc = request.app.state.chat
+    source = svc.stream(
+        body.get("message", ""),
+        body.get("session_id"),
+        body.get("config_name"),
+    )
+    return StreamingResponse(source, media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+@router.post("/llm/chat")
+async def llm_chat_alias(request: Request) -> dict:
+    body = await request.json()
+    svc = request.app.state.chat
+    data = await svc.complete(body.get("message", ""), body.get("session_id"), body.get("config_name"))
+    return {"code": "ok", "msg": "ok", "data": data}

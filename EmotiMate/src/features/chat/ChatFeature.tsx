@@ -5,6 +5,7 @@ import { Sparkles, ChevronLeft, ChevronRight, User, Bot, Trash2, Volume2 } from 
 import { ChatInput } from '../../components/input';
 import { Sidebar } from '../../components/sidebar';
 import { SettingsModal } from '../../components/settings/SettingsModal';
+import { BASE_URL, deleteMessage as apiDeleteMessage, getSession as apiGetSession, stream as apiStream } from '../../api';
 import { DeleteConfirmModal } from '../../components/modals/DeleteConfirmModal';
 import { CameraWindow } from '../../components/CameraWindow';
 import { useUIStore } from '../../hooks/useUIStore';
@@ -46,7 +47,7 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [currentPlayingIndex, setCurrentPlayingIndex] = useState(0);
-  const bubbleTimerRefs = useRef<Map<string, number>>(new Map());
+  const bubbleTimerRefs = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const audioQueueRef = useRef<Array<{url: string, format: string}>>([]);
   const currentAudioPlayingRef = useRef<boolean>(false);
   const currentMessageRef = useRef<string | null>(null);
@@ -169,7 +170,7 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
     const qaId = parts[parts.length - 1]; // qa_20260420_222312_31f958df
     const paddedIndex = index.toString().padStart(4, '0');
     const audioFileName = `${qaId}_${paddedIndex}.${format}`;
-    return `http://127.0.0.1:8081/output/${qaFolder}/audio/${audioFileName}`;
+    return `${BASE_URL}/output/${qaFolder}/audio/${audioFileName}`;
   }, []);
 
   // 生成表情 JSON URL
@@ -179,7 +180,7 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
     const qaId = parts[parts.length - 1]; // qa_20260420_222312_31f958df
     const paddedIndex = index.toString().padStart(4, '0');
     const exprFileName = `expr_${qaId}_${paddedIndex}.json`;
-    return `http://127.0.0.1:8081/output/${qaFolder}/expression/${exprFileName}`;
+    return `${BASE_URL}/output/${qaFolder}/expression/${exprFileName}`;
   }, []);
 
   // 播放音频（根据文件夹路径和序号，按顺序播放）
@@ -296,16 +297,12 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
         const msgToDelete = messages.find(m => m.id === messageToDelete);
         const qaIdToDelete = msgToDelete?.qa_id || messageToDelete;
 
-        const response = await fetch('http://127.0.0.1:8081/api/session/delete_qa', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            session_id: currentSessionId, 
-            qa_id: qaIdToDelete 
-          }),
-        });
-
-        if (response.ok) {
+        try {
+          if (currentSessionId) await apiDeleteMessage(currentSessionId, qaIdToDelete);
+        } catch (e) {
+          console.warn('删除消息失败:', e);
+        }
+        {
           // 从可见消息中移除
           setVisibleMessages(prev => {
             const newSet = new Set(prev);
@@ -347,9 +344,8 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
 
   const loadSessionMessages = async (sessionId: string) => {
     try {
-      const res = await fetch(`http://127.0.0.1:8081/api/chat/sessions/${sessionId}/messages`);
-      const data = await res.json();
-      const msgs = data.session?.messages || [];
+      const session = await apiGetSession(sessionId);
+      const msgs = session.messages || [];
       if (msgs.length > 0) {
         const loadedMessages = msgs.map((m: any, i: number) => ({
           id: `${sessionId}_${i}`,
@@ -401,10 +397,8 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
 
   const handleSelectSession = useCallback(async (sessionId: string) => {
     try {
-      const res = await fetch(`http://127.0.0.1:8081/api/chat/sessions/${sessionId}/messages`);
-      const data = await res.json();
-      console.log('加载会话响应:', JSON.stringify(data, null, 2));
-      const msgs = data.session?.messages || [];
+      const session = await apiGetSession(sessionId);
+      const msgs = session.messages || [];
       if (msgs.length > 0) {
         setCurrentSessionId(sessionId);
         setGlobalSessionId(sessionId);
@@ -497,7 +491,7 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
           try {
             const fullExprUrl = item.expressionUrl.startsWith('http')
               ? item.expressionUrl
-              : `http://127.0.0.1:8081${item.expressionUrl}`;
+              : `${BASE_URL}${item.expressionUrl}`;
             const exprResponse = await fetch(fullExprUrl);
             if (exprResponse.ok) {
               const exprData = await exprResponse.json();
@@ -512,7 +506,7 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
           try {
             const fullAudioUrl = item.audioUrl.startsWith('http')
               ? item.audioUrl
-              : `http://127.0.0.1:8081${item.audioUrl}`;
+              : `${BASE_URL}${item.audioUrl}`;
             console.log('[流式播放] 播放音频:', fullAudioUrl);
             await playSingleAudio(fullAudioUrl);
           } catch (err) {
@@ -525,46 +519,16 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
     };
 
     try {
-      const response = await fetch('http://127.0.0.1:8081/api/llm/chat/stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          message: inputText.trim(), 
-          session_id: currentSessionId,
-          max_length: maxResponseLength
-        })
-      });
-
-      if (!response.ok) throw new Error('请求失败');
-
-      const reader = response.body?.getReader();
-      if (!reader) throw new Error('无法读取响应流');
-
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6);
-            if (data === '[DONE]') {
-              continue;
-            }
-
-            try {
-              const parsed = JSON.parse(data);
+      // 统一 SSE 消费器：按空行切分事件并保留不完整尾部
+      await apiStream(
+        '/api/chat/stream',
+        { message: inputText.trim(), session_id: currentSessionId, max_length: maxResponseLength },
+        (parsed: Record<string, any>) => {
               if (parsed.type === 'session_id' && parsed.session_id) {
                 setCurrentSessionId(parsed.session_id);
                 setGlobalSessionId(parsed.session_id);
                 onSessionCreated?.(parsed.session_id);
-                continue;
+                return;
               }
 
               if (parsed.type === 'error' || parsed.error) {
@@ -578,7 +542,7 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
                   } : msg
                 ));
                 
-                break;
+                return;
               }
 
               if (parsed.marked_text !== undefined || parsed.text) {
@@ -618,10 +582,10 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
                   audioFormat = parsed.audio_format || 'mp3';
                 }
                 if (parsed.audio_url) {
-                  audioUrl = parsed.audio_url;
+                  audioUrl = parsed.audio_url as string;
                   const fullAudioUrl = audioUrl.startsWith('http')
                     ? audioUrl
-                    : `http://127.0.0.1:8081${audioUrl}`;
+                    : `${BASE_URL}${audioUrl}`;
                   audioUrls.push(fullAudioUrl);
 
                   // 流式播放：收到音频URL立即加入播放队列
@@ -631,7 +595,7 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
                       expressionUrl: parsed.expression_url
                         ? (parsed.expression_url.startsWith('http')
                           ? parsed.expression_url
-                          : `http://127.0.0.1:8081${parsed.expression_url}`)
+                          : `${BASE_URL}${parsed.expression_url}`)
                         : ''
                     });
                     playStreamQueue();
@@ -641,12 +605,8 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
                   expressionUrl = parsed.expression_url;
                 }
               }
-            } catch (e) {
-              // ignore parse errors
-            }
-          }
-        }
-      }
+        },
+      );
 
       // SSE流结束，更新消息最终数据
       const finalQaFolder = qaFolderRef.current || relativeQaFolder;

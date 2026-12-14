@@ -10,6 +10,8 @@ import { DeleteConfirmModal } from '../../components/modals/DeleteConfirmModal';
 import { useUIStore } from '../../hooks/useUIStore';
 import { CameraWindow } from '../../components/CameraWindow';
 import { removeThinkContent, formatTime, generateId } from '../../utils/utils';
+import { BASE_URL } from '../../api';
+import { buildAudioUrl, buildExpressionUrl } from './utils/media';
 
 interface BubbleItem {
   id: string;
@@ -123,33 +125,27 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
   const [deleteType, setDeleteType] = useState<'message' | 'session'>('message'); // 区分删除类型
   const [sidebarRefreshKey, setSidebarRefreshKey] = useState(0);
   const bubblesEndRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    inputTextRef.current = inputText;
+  }, [inputText]);
   const chatMessagesEndRef = useRef<HTMLDivElement>(null);
   const [deleteSuccess, setDeleteSuccess] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [messageAudioData, setMessageAudioData] = useState<Map<string, { data: string; format: string }>>(new Map());
+  const [messageAudioData, setMessageAudioData] = useState<
+    Map<string, { data?: string; format?: string; url?: string }>
+  >(new Map());
   const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
   const [currentPlayingMessageId, setCurrentPlayingMessageId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const isPlayingAudioRef = useRef<boolean>(false); // 用于避免循环依赖的 ref
+  const inputTextRef = useRef<string>(inputText);
   const lastPlayedMessageIdRef = useRef<string | null>(null); // 记录最后播放的消息ID，防止重复播放
   // 使用 ref 来同步跟踪当前播放的消息 ID，避免闭包陷阱
   const currentPlayingMessageIdRef = useRef<string | null>(null);
 
   // ========== 音频和播放相关函数 - 必须先定义 ==========
   
-  // 生成音频 URL - 检查是否是完整 URL
-  const generateAudioUrl = (qaFolderOrUrl: string, index: number = 0, format: string = 'mp3') => {
-    // 如果已经是完整 URL，直接返回
-    if (qaFolderOrUrl.startsWith('http://') || qaFolderOrUrl.startsWith('https://')) {
-      return qaFolderOrUrl;
-    }
-    // 否则生成完整 URL
-    const parts = qaFolderOrUrl.split(/[/\\]/);
-    const qaId = parts[parts.length - 1];
-    const paddedIndex = index.toString().padStart(4, '0');
-    const audioFileName = `${qaId}_${paddedIndex}.${format}`;
-    return `http://127.0.0.1:8081/output/${qaFolderOrUrl}/audio/${audioFileName}`;
-  };
+  const generateAudioUrl = buildAudioUrl;
 
   // 停止当前播放 - 确保彻底停止
   const stopCurrentPlayback = useCallback(() => {
@@ -188,7 +184,7 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
       if (!isPlayingAudioRef.current) break; // 使用 ref 而不是状态
 
       const audioUrl = generateAudioUrl(qaFolder, i, 'mp3');
-      const expressionUrl = `http://127.0.0.1:8081/output/${qaFolder}/expression/expr_${qaFolder.split(/[/\\]/).pop()}_${i.toString().padStart(4, '0')}.json`;
+      const expressionUrl = buildExpressionUrl(qaFolder, i);
 
       // 应用 expression
       if (applyExpression) {
@@ -483,7 +479,7 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
       // 标记已开始加载
       hasLoadedMessagesRef.current = true;
       
-      fetch(`http://127.0.0.1:8081/api/chat/sessions/${currentSessionId}/messages`)
+      fetch(`${BASE_URL}/api/chat/sessions/${currentSessionId}/messages`)
         .then(res => res.json())
         .then(data => {
           const msgs = data.session?.messages || [];
@@ -836,7 +832,7 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
     try {
       if (deleteType === 'session') {
         // 删除整个会话
-        await fetch('http://127.0.0.1:8081/api/session/delete', {
+        await fetch(`${BASE_URL}/api/session/delete`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ session_id: messageToDelete }),
@@ -850,7 +846,7 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
         setTimeout(() => setDeleteSuccess(false), 1200);
       } else {
         // 删除单条消息
-        await fetch('http://127.0.0.1:8081/api/session/delete_qa', {
+        await fetch(`${BASE_URL}/api/session/delete_qa`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 
@@ -890,7 +886,7 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
           emotionDetectionTimerRef.current = setInterval(() => {
             const emotion = detectEmotion();
             // 将情感添加到输入框
-            setInputText(prev => prev ? `${prev} (${emotion})` : `(${emotion})`);
+            setInputText(`${inputTextRef.current} (${emotion})`);
           }, recognitionInterval * 1000);
         }
       } else {

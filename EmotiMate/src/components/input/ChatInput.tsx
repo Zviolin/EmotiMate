@@ -1,8 +1,7 @@
 import React, { useCallback, useState, useRef, useEffect } from 'react';
 import { Send, Mic, MicOff, Square } from 'lucide-react';
 import { VoiceInputOverlay } from './VoiceInputOverlay';
-
-const API_BASE = 'http://127.0.0.1:8081';
+import { BASE_URL } from '../../api';
 
 interface ChatInputProps {
   value: string;
@@ -88,14 +87,14 @@ export function ChatInput({
         clearInterval(emotionSyncIntervalRef.current);
       }
       if (sessionIdRef.current) {
-        fetch('http://127.0.0.1:8081/api/asr/stream/end', {
+        fetch(`${BASE_URL}/api/asr/stream/end`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ session_id: sessionIdRef.current })
         }).catch(() => {});
       }
       if (realtimeSessionIdRef.current) {
-        fetch('http://127.0.0.1:8081/api/realtime/end', {
+        fetch(`${BASE_URL}/api/realtime/end`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ session_id: realtimeSessionIdRef.current })
@@ -128,7 +127,7 @@ export function ChatInput({
       if (useRealtimeEmotionASR) {
         console.log('使用实时情感+ASR模式，开始创建会话...');
         try {
-          const startResponse = await fetch('http://127.0.0.1:8081/api/realtime/start', {
+          const startResponse = await fetch(`${BASE_URL}/api/realtime/start`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({})
@@ -145,7 +144,7 @@ export function ChatInput({
       } else if (enableStreamingASR) {
         console.log('使用流式ASR模式...');
         try {
-          const startResponse = await fetch('http://127.0.0.1:8081/api/asr/stream/start', {
+          const startResponse = await fetch(`${BASE_URL}/api/asr/stream/start`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({})
@@ -212,7 +211,7 @@ export function ChatInput({
             if (useRealtimeEmotionASR) {
               if (!realtimeSessionIdRef.current) {
                 // 开始新的实时会话
-                const startResponse = await fetch('http://127.0.0.1:8081/api/realtime/start', {
+                const startResponse = await fetch(`${BASE_URL}/api/realtime/start`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({})
@@ -225,7 +224,7 @@ export function ChatInput({
               }
 
               // 发送音频块
-              const response = await fetch('http://127.0.0.1:8081/api/realtime/audio', {
+              const response = await fetch(`${BASE_URL}/api/realtime/audio`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -271,7 +270,7 @@ export function ChatInput({
               // 流式 ASR 模式
               if (!sessionIdRef.current) {
                 // 开始新的流式会话
-                const startResponse = await fetch('http://127.0.0.1:8081/api/asr/stream/start', {
+                const startResponse = await fetch(`${BASE_URL}/api/asr/stream/start`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({})
@@ -283,7 +282,7 @@ export function ChatInput({
               }
 
               // 发送音频块
-              const response = await fetch('http://127.0.0.1:8081/api/asr/stream/audio', {
+              const response = await fetch(`${BASE_URL}/api/asr/stream/audio`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -310,7 +309,7 @@ export function ChatInput({
               const formData = new FormData();
               formData.append('audio', audioBlob, 'recording.webm');
 
-              const response = await fetch(`${API_BASE}/api/audio/transcribe`, {
+              const response = await fetch(`${BASE_URL}/api/audio/transcribe`, {
                 method: 'POST',
                 body: formData,
               });
@@ -353,7 +352,7 @@ export function ChatInput({
           // 获取完整历史并结束会话
           if (realtimeSessionIdRef.current) {
             try {
-              const historyResponse = await fetch('http://127.0.0.1:8081/api/realtime/history', {
+              const historyResponse = await fetch(`${BASE_URL}/api/realtime/history`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ session_id: realtimeSessionIdRef.current })
@@ -367,7 +366,7 @@ export function ChatInput({
               console.error('获取实时历史失败:', err);
             }
 
-            await fetch('http://127.0.0.1:8081/api/realtime/end', {
+            await fetch(`${BASE_URL}/api/realtime/end`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ session_id: realtimeSessionIdRef.current })
@@ -380,7 +379,7 @@ export function ChatInput({
 
           // 结束流式会话
           if (sessionIdRef.current) {
-            await fetch('http://127.0.0.1:8081/api/asr/stream/end', {
+            await fetch(`${BASE_URL}/api/asr/stream/end`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ session_id: sessionIdRef.current })
@@ -452,7 +451,7 @@ export function ChatInput({
       emotionSyncIntervalRef.current = null;
     }
     if (realtimeSessionIdRef.current) {
-      fetch('http://127.0.0.1:8081/api/realtime/end', {
+      fetch(`${BASE_URL}/api/realtime/end`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: realtimeSessionIdRef.current })

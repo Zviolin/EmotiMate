@@ -6,8 +6,9 @@ import { VRMFile, LogEntry, ChatMessage } from './types';
 import { useAudioPlayer } from '../../hooks/useAudioPlayer';
 import { useEmotionDetection } from '../../hooks/useEmotionDetection';
 import { useUIStore } from '../../hooks/useUIStore';
+import { BASE_URL } from '../../api';
+import { stripThink } from './utils/text';
 
-const API_BASE = 'http://127.0.0.1:8081';
 
 export interface UseEmotiChatReturn {
   vrmFiles: VRMFile[];
@@ -34,6 +35,7 @@ export interface UseEmotiChatReturn {
   handleSendMessage: () => void;
   applyExpression: (expressionUrl: string) => void;
   stopExpression: () => void;
+  stopAllPlayback: () => void;
 }
 
 export function useEmotiChat(): UseEmotiChatReturn {
@@ -128,18 +130,17 @@ export function useEmotiChat(): UseEmotiChatReturn {
       const blendShapes = frame.blendShapes || {};
 
       if (blendShapeNamesRef.current.length > 0 && vrmModelRef.current) {
-        vrmModelRef.current.traverse((child) => {
-          if (child.isMesh && child.morphTargetDictionary) {
-            const mesh = child as THREE.Mesh;
-            
-            blendShapeNamesRef.current.forEach((bsName: string, index: number) => {
-              const value = blendShapes[bsName] || 0;
-              const morphTargetIndex = child.morphTargetDictionary?.[bsName];
-              if (morphTargetIndex !== undefined) {
-                mesh.morphTargetInfluences[morphTargetIndex] = value;
-              }
-            });
-          }
+        vrmModelRef.current.traverse((child: THREE.Object3D) => {
+          const mesh = child as THREE.Mesh;
+          if (!mesh.isMesh || !mesh.morphTargetDictionary) return;
+
+          blendShapeNamesRef.current.forEach((bsName: string) => {
+            const value = blendShapes[bsName] || 0;
+            const morphTargetIndex = mesh.morphTargetDictionary?.[bsName];
+            if (morphTargetIndex !== undefined && mesh.morphTargetInfluences) {
+              mesh.morphTargetInfluences[morphTargetIndex] = value;
+            }
+          });
         });
       }
     }
@@ -153,7 +154,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
 
     let urlToFetch = expressionUrl;
     if (!expressionUrl.startsWith('http://') && !expressionUrl.startsWith('https://')) {
-      urlToFetch = `${API_BASE}${expressionUrl}`;
+      urlToFetch = `${BASE_URL}${expressionUrl}`;
     }
 
     fetch(urlToFetch)
@@ -181,12 +182,11 @@ export function useEmotiChat(): UseEmotiChatReturn {
     }
     
     if (vrmModelRef.current) {
-      vrmModelRef.current.traverse((child) => {
-        if (child.isMesh && child.morphTargetInfluences) {
-          const mesh = child as THREE.Mesh;
-          for (let i = 0; i < mesh.morphTargetInfluences.length; i++) {
-            mesh.morphTargetInfluences[i] = 0;
-          }
+      vrmModelRef.current.traverse((child: THREE.Object3D) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh || !mesh.morphTargetInfluences) return;
+        for (let i = 0; i < mesh.morphTargetInfluences.length; i++) {
+          mesh.morphTargetInfluences[i] = 0;
         }
       });
     }
@@ -284,7 +284,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
   const { currentEmotion } = useEmotionDetection();
 
   const checkApiConnection = useCallback(() => {
-    fetch(`${API_BASE}/api/health`)
+    fetch(`${BASE_URL}/api/health`)
       .then((res) => res.json())
       .then(() => {
         setApiConnected(true);
@@ -297,7 +297,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
   const loadVRMList = useCallback(() => {
     if (vrmFiles.length > 0) return;
 
-    fetch(`${API_BASE}/api/vrm/list`)
+    fetch(`${BASE_URL}/api/vrm/list`)
       .then((res) => res.json())
       .then((data) => {
         setVrmFiles(data.files || []);
@@ -315,7 +315,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
     const currentFiles = useUIStore.getState().idleActionFiles;
     if (currentFiles.length > 0) return;
 
-    fetch(`${API_BASE}/api/vrm/animations/list`)
+    fetch(`${BASE_URL}/api/vrm/animations/list`)
       .then((res) => res.json())
       .then((data) => {
         if (data.actions?.files) {
@@ -391,8 +391,8 @@ export function useEmotiChat(): UseEmotiChatReturn {
     const boneMap = new Map<string, THREE.Object3D>();
     const defaultRotations = new Map<string, THREE.Euler>();
 
-    model.traverse((child) => {
-      if (child.isBone) {
+    model.traverse((child: THREE.Object3D) => {
+      if ((child as THREE.Bone).isBone) {
         const boneName = child.name;
         child.rotation.order = 'XYZ';
 
@@ -493,9 +493,10 @@ export function useEmotiChat(): UseEmotiChatReturn {
 
     Object.entries(baseRotations).forEach(([boneName, rotation]) => {
       const bone = boneMapRef.current.get(boneName);
-      if (bone && rotation) {
-        bone.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
-        boneOverridesRef.current.set(boneName, new THREE.Euler(rotation.x || 0, rotation.y || 0, rotation.z || 0));
+      const r = rotation as { x?: number; y?: number; z?: number } | undefined;
+      if (bone && r) {
+        bone.rotation.set(r.x || 0, r.y || 0, r.z || 0);
+        boneOverridesRef.current.set(boneName, new THREE.Euler(r.x || 0, r.y || 0, r.z || 0));
       }
     });
   }, []);
@@ -602,7 +603,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
       return Promise.resolve(cached);
     }
 
-    return fetch(`${API_BASE}${actionPath}`)
+    return fetch(`${BASE_URL}${actionPath}`)
       .then(res => {
         if (!res.ok) throw new Error('骨骼基础设置加载失败');
         return res.json();
@@ -644,7 +645,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
       return Promise.resolve(cached);
     }
 
-    return fetch(`${API_BASE}${animationPath}`)
+    return fetch(`${BASE_URL}${animationPath}`)
       .then(res => {
         if (!res.ok) throw new Error('待机动画加载失败');
         return res.json();
@@ -722,7 +723,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
     currentVrmPathRef.current = vrmPath;
 
     gltfLoaderRef.current.load(
-      `${API_BASE}${vrmPath}`,
+      `${BASE_URL}${vrmPath}`,
       (gltf) => {
         if (currentVrmPathRef.current !== vrmPath) return;
         const model = gltf.scene;
@@ -743,9 +744,10 @@ export function useEmotiChat(): UseEmotiChatReturn {
         if (Object.keys(baseRotations).length > 0) {
           Object.entries(baseRotations).forEach(([boneName, rotation]) => {
             const bone = boneMapRef.current.get(boneName);
-            if (bone && rotation) {
-              bone.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
-              boneOverridesRef.current.set(boneName, new THREE.Euler(rotation.x || 0, rotation.y || 0, rotation.z || 0));
+            const r = rotation as { x?: number; y?: number; z?: number } | undefined;
+            if (bone && r) {
+              bone.rotation.set(r.x || 0, r.y || 0, r.z || 0);
+              boneOverridesRef.current.set(boneName, new THREE.Euler(r.x || 0, r.y || 0, r.z || 0));
             }
           });
         }
@@ -806,7 +808,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
             const selectedFile = actionList.find(file => file.name === idleActionFile);
             const actionPath = selectedFile?.path || '/assets/VRM/Action/Idle.json';
 
-            return fetch(`${API_BASE}${actionPath}`)
+            return fetch(`${BASE_URL}${actionPath}`)
               .then(res => res.json())
               .then(actionData => {
                 idleActionDataRef.current = actionData;
@@ -872,7 +874,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
     let totalSentences: number = 0;
 
     try {
-      const response = await fetch(`http://127.0.0.1:8081/api/llm/chat/stream`, {
+      const response = await fetch(`${BASE_URL}/api/llm/chat/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -936,7 +938,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
                 const text = parsed.marked_text || parsed.text;
                 if (text) {
                   // 清理文本，移除思考内容
-                  const cleanText = text.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<Think>[\s\S]*?<\/Think>/gi, '').replace(/<THINK>[\s\S]*?<\/THINK>/gi, '');
+                  const cleanText = stripThink(text);
                   
                   // 防止重复追加相同文本
                   if (cleanText && !assistantMessage.content.endsWith(cleanText)) {
@@ -1061,7 +1063,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
     setInputText(inputText);
 
     try {
-      await fetch(`http://127.0.0.1:8081/api/session/rollback`, {
+      await fetch(`${BASE_URL}/api/session/rollback`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1094,7 +1096,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
       const audioBase64 = await audioBase64Promise;
       const sessionId = currentSessionIdRef.current;
 
-      const response = await fetch(`http://127.0.0.1:8081/api/llm/audio-chat-stream`, {
+      const response = await fetch(`${BASE_URL}/api/llm/audio-chat-stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1155,7 +1157,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
                 const text = parsed.marked_text || parsed.text;
                 if (text) {
                   // 清理文本，移除思考内容
-                  const cleanText = text.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<Think>[\s\S]*?<\/Think>/gi, '').replace(/<THINK>[\s\S]*?<\/THINK>/gi, '');
+                  const cleanText = stripThink(text);
                   
                   // 防止重复追加相同文本
                   if (cleanText && !assistantMessage.content.endsWith(cleanText)) {

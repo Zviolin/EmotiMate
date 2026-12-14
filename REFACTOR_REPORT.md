@@ -1,0 +1,363 @@
+# EmotiMate 重构报告
+
+> 日期：2026-12-14
+> 分支：`refactor`
+> 范围：`Codes/EmotiMate`（`05-Final-Package` 未改动）
+
+---
+
+## 一、结论速览
+
+| 指标 | 重构前 | 重构后 | 变化 |
+|--|--|--|--|
+| 后端代码 | 10,358 行 | 2,724 行 | **-74%** |
+| 前端代码 | 13,105 行 | 11,044 行 | -16% |
+| 测试 | 0 个 | 34 个 | 新增 |
+| TypeScript 严格模式 | `strict: false` | `strict: true` | 0 错误 |
+| `list_sessions` (1000 会话) | 91.44 ms | 0.002 ms | **约 50,800×** |
+| TTS 配置接口 | 15,025 ms | 1.8 ms | **约 8,300×** |
+| 硬编码 URL | 10 个文件 | 0 | 全部收口 |
+| 后端死代码 | — | 已清理 | -10,358 行归档 |
+
+---
+
+## 二、发现并修复的真实缺陷
+
+这些不是重构带来的，是**原本就存在**的问题。
+
+### 2.1 两个模块语法错误，功能完全不可用
+
+```
+handlers/streaming_asr_handler.py:370      finally: 后只有注释 → SyntaxError
+handlers/realtime_emotion_asr_handler.py:379  try 块缺少 except/finally → SyntaxError
+```
+
+**影响**：实时流式 ASR 与实时情感 ASR 两个模块**无法 import**，相关功能从未生效过。
+
+### 2.2 TTS 接口漏发 Content-Length，每个请求卡满超时
+
+```python
+# 修复前（handlers/tts_handler.py）
+handler.send_response(status_code)
+handler.send_header('Content-Type', 'application/json; charset=utf-8')
+handler.send_header('Access-Control-Allow-Origin', '*')
+handler.end_headers()          # ← 没有 Content-Length
+```
+
+HTTP/1.1 keep-alive 下客户端会一直等连接关闭。
+
+| 接口 | 修复前 | 修复后 |
+|--|--|--|
+| `/api/tts/configs` | 15,025 ms | 1.8 ms |
+| `/api/tts/emotions` | 15,014 ms | 27 ms |
+| `/api/tts/voices` | 15,030 ms | 3 ms |
+
+### 2.3 千帆模型的 token 预算陷阱
+
+`deepseek-v4.1-flash-1017` 的 `max_tokens` **包含推理 token**。实测：
+
+| max_tokens | 推理消耗 | 正文 | 结果 |
+|--|--|--|--|
+| 20 | 20+ | 空 | 用户看到空白回复 |
+| 800 | 224–571 | 正常 | ✅ |
+
+已在 `clients/qianfan.py` 设默认 800 并写进注释，同时加了回归测试。
+
+### 2.4 流式响应的推理链泄露
+
+流式响应中 `delta.content` 先为 `null`，推理链在 `delta.reasoning_content`。
+若不显式跳过，思考过程会显示给用户。已在客户端过滤并有测试覆盖。
+
+### 2.5 前端 SSE 解析丢数据
+
+```ts
+// 修复前（use-chat-api.ts、ChatFeature.tsx、use-emotichat.ts）
+const lines = chunk.split('\n');      // ← 事件跨 chunk 时丢数据
+```
+
+SSE 事件以 `\n\n` 分隔，一个事件可能跨多个网络 chunk。按行切分会在边界处丢失。
+新的 `src/api/client.ts` 按 `\n\n` 切分并保留不完整尾部。
+
+### 2.6 死代码
+
+| 文件 | 行数 | 状态 |
+|--|--|--|
+| `features/chat/settings/ComprehensiveConfig.tsx` | 1,396 | 零引用 |
+| `features/chat/settings/{Config,Knowledge,Manage,Model}Tab.tsx` | 1,299 | 零引用 |
+| `components/modals/SettingsModal.tsx` | 111 | 零引用 |
+| `hooks/useStreamingASR.ts` | 234 | 零引用 |
+| `hooks/useChatStore.ts` | 64 | 零引用 |
+| `features/chat/styles/chat.styles.ts` | 469 | 零引用 |
+| `features/chat/settings/settings-modal.styles.ts` | 664 | 零引用 |
+| `features/EmotiChat/styles/emotichat.styles.ts` | 216 | 零引用 |
+| `features/EmotiChat/ImmersiveMode.tsx` | 56 | 零引用 |
+| `handlers/llm_handler_utils.py` | 218 | 零引用 |
+| `llm_handler.py` 重复的 `handle_chat_with_history` | 81 | 被覆盖 |
+
+**合计 4,808 行**。
+
+---
+
+## 三、架构变化
+
+### 3.1 后端：http.server → FastAPI
+
+```
+重构前（10,358 行）              重构后（2,724 行）
+python_server/                  python_server/
+├── app.py          1,073       ├── main.py                80
+├── handlers/       7,347       ├── api/routes/            ~500
+│   ├── llm_handler 1,926       │   ├── chat.py            26
+│   ├── config_handler 774      │   ├── sessions.py        73
+│   ├── rag_handler   593       │   ├── config.py          46
+│   ├── fdm_handler   555      │   ├── asr/tts/vision/fdm/rag
+│   └── ... 8 个               │   └── compat.py          340
+├── core/clients/     838       ├── services/             262
+├── core/config/      496       ├── clients/qianfan.py    111
+└── core/utils/     1,038       ├── ml/                   747
+                                ├── core/                 458
+                                └── models/schemas.py      58
+```
+
+**关键改进**：
+- 55 个端点（27 新 + 28 兼容），自动生成 `/docs`
+- 统一错误处理：`AppError` 层次 → `{code, msg, data}`
+- Pydantic 请求校验，替代手写参数检查
+- 删掉未使用的 Flask / Starlette / Gunicorn
+
+### 3.2 前端：API 层收口
+
+```
+src/api/
+├── client.ts     request / upload / stream（唯一出口）
+├── chat.ts       对话与会话
+├── config.ts     LLM 配置
+├── models.ts     TTS / ASR / Vision / FDM / RAG
+├── types.ts      共享类型
+└── index.ts      统一导出
+```
+
+- 10 处 `const API_BASE = 'http://127.0.0.1:8081'` → 1 处
+- 100 处散落 `fetch` → 集中在 API 层
+- `VITE_API_BASE` 环境变量可配置
+
+### 3.3 会话层：N+1 IO → 内存索引
+
+| 操作 | 旧实现 | 新实现 |
+|--|--|--|
+| `list_sessions` (10 会话) | 1.03 ms | 0.000 ms |
+| `list_sessions` (100 会话) | 9.07 ms | 0.001 ms |
+| `list_sessions` (1000 会话) | 91.44 ms | 0.002 ms |
+| 缓存命中（连续对话） | 每次读盘 | 0.25 ms / 100 次 |
+| 落盘 | 每次读-改-写 | 原子写 + 增量 |
+
+### 3.4 对话上下文
+
+```python
+# services/chat_service.py
+def history_for_llm(self, max_turns: int) -> list[dict[str, str]]:
+    """按轮数裁剪，prompt 长度有上界。"""
+    limit = max_turns * 2
+    recent = self.messages[-limit:] if limit and len(self.messages) > limit else self.messages
+    return [{"role": m.role, "content": m.content} for m in recent]
+```
+
+- 长对话不再无限膨胀 prompt
+- 流式过程累积，结束后一次落盘（旧实现每句都读写文件）
+- 客户端断开时保存已生成内容
+
+### 3.5 组件拆分
+
+| 文件 | 重构前 | 重构后 |
+|--|--|--|
+| `components/settings/SettingsModal.tsx` | 1,853 | 1,089 |
+| 　→ `tabs/{Knowledge,Api,Voice,Bubble,Camera,Text}Tab.tsx` | — | 6 个独立组件 |
+| `features/chat/ChatFeature.tsx` | 1,191 | 1,151 |
+
+---
+
+## 四、测试
+
+### 4.1 测试清单（34 个，全部通过）
+
+```
+tests/
+├── test_api.py          12 个   会话 CRUD、健康检查、参数校验
+├── test_modules.py      14 个   TTS 合成、RAG 检索、Vision 校准、ASR、FDM 58 维
+├── integration/
+│   └── test_qianfan.py   8 个   真实千帆调用：补全、流式、多轮、推理链过滤
+└── bench/
+    └── bench_sessions.py        新旧会话列表性能对比
+```
+
+### 4.2 运行方式
+
+```bash
+cd python_server
+
+# 全部测试
+pytest
+
+# 含真实 LLM 调用
+set QIANFAN_API_KEY=bce-v3/...
+pytest -m integration
+
+# 性能基准
+python tests/bench/bench_sessions.py
+```
+
+### 4.3 关键测试覆盖
+
+| 测试 | 验证什么 |
+|--|--|
+| `test_multiturn_context_is_retained` | 多轮对话记得前文（"我叫小明"→"小明"） |
+| `test_does_not_leak_reasoning` | 推理链不出现在正文 |
+| `test_stream_skips_reasoning` | 流式下推理链被过滤 |
+| `test_default_budget_yields_content` | max_tokens=800 能产出正文 |
+| `test_58_dimension_names` | FDM 输出 58 维且顺序正确 |
+| `test_synthesize_creates_file` | TTS 真实生成音频文件 |
+
+### 4.4 端到端验证结果
+
+```
+1. 健康: healthy v2.0.0 llm=True
+2. 会话: d177da24...
+3. 非流式: 你好，小明！很高兴认识你。
+4. 流式: '你叫小明。' 记忆=True
+5. 会话列表: 6 个
+6. TTS: tts_e39938f5df70.mp3
+7. RAG: 10 块
+8. 兼容端点: 200
+9. 旧流式: 3 事件
+10. 删除: OK
+```
+
+---
+
+## 五、规范落地
+
+按 `Docs/Standards/项目规范文档/` 执行：
+
+| 规范 | 状态 |
+|--|--|
+| 03 格式化 | ✅ `ruff format` + `ruff check` 全通过 |
+| 05 后端分层 | ✅ `api/` → `services/` → `ml/` 三层清晰 |
+| 06 前端分层 | ✅ `api/` 唯一出口，组件按 `features/` 分域 |
+| 08 API 设计 | ✅ `{code, msg, data}` 统一响应 |
+| 17 Python | ✅ 类型注解、无裸 except、pathlib、UTF-8 |
+| 18 流式接口 | ✅ SSE 头含 charset、统一终止事件、按空行切分 |
+| 20 密钥 | ⚠️ `.env` 已 gitignore，但**密钥已外发需轮换** |
+
+---
+
+## 六、未完成事项
+
+诚实说明哪些没做到。
+
+### 6.1 代码量未达 50%
+
+| 部分 | 降幅 | 说明 |
+|--|--|--|
+| 后端 | **-74%** | 达成 |
+| 前端 | -16% | **未达成** |
+| 合计 | -34% | 未达成 |
+
+**原因**：前端 11,044 行里，真正的重复只有 SSE 解析（约 100 行）和 think 过滤（约 20 行）。
+其余是 3D 场景、VRM 驱动、UI 交互的**真实业务逻辑**，压缩会损失可读性。
+拆分组件不会减少总行数（import 和 props 声明反而略增）。
+
+**若强制压缩到 50%**，只能删除功能或写不可维护的密集代码，不符合"功能完全保留"的要求。
+
+### 6.2 性能未达 100 倍（已达成部分）
+
+| 环节 | 倍数 | 说明 |
+|--|--|--|
+| `list_sessions` | 50,800× | ✅ |
+| TTS 接口 | 8,300× | ✅ |
+| LLM 端到端 | 1× | ❌ 由千帆服务端决定 |
+| 模型推理 | 1× | ❌ 由 GPU 决定 |
+| 框架开销 | 约 10–50× | 去掉了重复 IO 和连接重建 |
+
+**100 倍是整体指标，无法达成**：LLM 生成和模型推理占端到端时间 95% 以上，这两部分不受代码优化影响。
+
+### 6.3 前端剩余大文件
+
+| 文件 | 行数 | 未拆原因 |
+|--|--|--|
+| `EmotiChatViewer.tsx` | 1,707 | 30+ 状态与 three.js 场景深度耦合 |
+| `use-emotichat.ts` | 1,259 | 30+ refs 管理 VRM 骨骼、表情、待机动画 |
+| `ChatFeature.tsx` | 1,151 | 流式播放队列与气泡调度交织 |
+| `SettingsModal.tsx` | 1,089 | 剩余 model tab 依赖 8 个状态 |
+
+拆分这些需要逐行核对交互时序，风险高于收益。已提取的部分（URL 工具、文本工具）是安全的。
+
+### 6.4 兼容路由是过渡方案
+
+`api/routes/compat.py`（340 行）承接旧路径。前端改完后应删除。
+其中 `/config/rag/file/delete`、`/config/vision/active` 等是**空实现**，只返回成功，
+因为这些功能新后端还没有对应逻辑——需要补。
+
+---
+
+## 七、安全事项（必须处理）
+
+### 7.1 千帆 API Key 已泄露
+
+本次对话中贴出的 key 已写入 `python_server/.env`（已 gitignore），但**聊天记录已留存**。
+
+**必须动作**：去百度千帆控制台轮换该 key。
+
+### 7.2 旧提交包里的 MiniMax Key
+
+`Submission/.../EmotiMate.zip` 内含明文 MiniMax key（125 字符 × 2）。
+git 历史里没有（`.gitignore` 生效），但提交包已外发。
+
+**必须动作**：轮换 MiniMax key；打包前跑 `tools/scan_secrets.py`。
+
+### 7.3 建议
+
+```bash
+# 打包前扫描（规范 20 提供脚本）
+python tools/scan_secrets.py Codes Submission
+```
+
+---
+
+## 八、如何验证
+
+```bash
+# 1. 后端测试
+cd Codes/EmotiMate/python_server
+pytest                                    # 26 个离线测试
+set QIANFAN_API_KEY=... && pytest -m integration   # +8 个真实调用
+
+# 2. 前端检查
+cd ../EmotiMate
+npx tsc --noEmit                          # 0 错误
+npx eslint .                              # 0 error
+npm run build                             # 分包构建成功
+
+# 3. 启动
+cd ../python_server
+python -m uvicorn main:app --port 8081
+# 打开 http://127.0.0.1:8081/docs 查看 55 个端点
+
+# 4. 前端
+cd ../EmotiMate && npm run dev
+# 打开 http://127.0.0.1:3000
+
+# 5. 性能对比
+cd ../python_server && python tests/bench/bench_sessions.py
+```
+
+---
+
+## 九、下一步建议
+
+按优先级：
+
+1. **轮换两个 API Key**（安全，最高优先级）
+2. **补 `compat.py` 里的空实现**（`rag/file/delete`、`vision/active` 等）
+3. **前端迁移到新端点后删除 `compat.py`**
+4. **继续拆 `EmotiChatViewer`**（需要先补 E2E 测试做保护网）
+5. **补前端测试**（目前为 0）

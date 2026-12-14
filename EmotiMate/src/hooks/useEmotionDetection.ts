@@ -1,7 +1,6 @@
 import { useCallback, useRef, useEffect } from 'react';
 import { useEmotionStore } from './useEmotionStore';
-
-const API_BASE = 'http://127.0.0.1:8081';
+import { request } from '../api';
 
 interface UseEmotionDetectionReturn {
   startDetection: () => void;
@@ -36,16 +35,11 @@ export function useEmotionDetection(): UseEmotionDetectionReturn {
 
   const analyzeEmotion = useCallback(async (base64Image: string) => {
     try {
-      const response = await fetch(`${API_BASE}/api/vision/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: base64Image }),
-      });
-
-      if (!response.ok) return;
-
-      const data = await response.json();
-      if (data.emotions && data.emotions.length > 0) {
+      const data = await request<{ emotions: Array<{ dominant_emotion: string }> }>(
+        '/api/vision/analyze-base64',
+        { method: 'POST', body: JSON.stringify({ image: base64Image }) },
+      );
+      if (data.emotions?.length) {
         setCurrentEmotion(data.emotions[0].dominant_emotion);
       }
     } catch (error) {
