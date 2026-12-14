@@ -33,7 +33,9 @@ interface SidebarProps {
 type TabType = 'chat' | 'model';
 
 export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat, onSelectSession, onSessionCreated, onDeleteSession, vrmFiles, selectedVRM, onVRMSelect }: SidebarProps) {
-  const [isOpen, setIsOpen] = useState(!collapsed);
+  // 受控组件：打开状态完全由父组件的 collapsed 决定。
+  // 之前内部再维护一份 isOpen，toggle 时两边同时翻转导致互相抵消，侧栏关不掉。
+  const isOpen = !collapsed;
   const [activeTab, setActiveTab] = useState<TabType>('chat');
   const [modelViewMode, setModelViewMode] = useState<'grid' | 'list'>('grid');
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -43,10 +45,6 @@ export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat,
   const [deleteSuccess, setDeleteSuccess] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [sessionToDelete, setSessionToDelete] = useState<string | null>(null);
-
-  useEffect(() => {
-    setIsOpen(!collapsed);
-  }, [collapsed]);
 
   const loadSessions = useCallback(async () => {
     setIsLoading(true);
@@ -83,10 +81,8 @@ export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat,
   }, []);
 
   const toggleSidebar = useCallback(() => {
-    const newState = !isOpen;
-    setIsOpen(newState);
     onToggle?.();
-  }, [isOpen, onToggle]);
+  }, [onToggle]);
 
   const formatTime = (time: string): string => {
     try {
@@ -172,7 +168,7 @@ export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat,
           display: flex;
           flex-direction: column;
           align-items: center;
-          padding: 12px 0;
+          padding: 16px 0 12px;
           gap: 4px;
         }
 
@@ -197,8 +193,8 @@ export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat,
         }
 
         .sidebar-nav-btn.active {
-          background: linear-gradient(135deg, #e67e22 0%, #f39c12 100%);
-          color: #fff;
+          background: rgba(230, 126, 34, 0.12);
+          color: #e67e22;
         }
 
         .sidebar-nav-btn .nav-tooltip {

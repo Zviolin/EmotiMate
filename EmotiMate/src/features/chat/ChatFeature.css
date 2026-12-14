@@ -16,9 +16,19 @@
   justify-content: space-between;
   padding: 0 12px;
   flex-shrink: 0;
-  /* 必须高于侧栏（180），否则侧栏展开后顶部按钮点不到 */
-  z-index: 200;
   position: relative;
+  z-index: 200;
+  transition: padding-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  /* 条本身不拦截点击，只有按钮拦截 —— 否则会挡住侧栏内的关闭按钮 */
+  pointer-events: none;
+}
+
+.cf-top-bar > * {
+  pointer-events: auto;
+}
+
+.cf-top-bar.sidebar-open {
+  padding-left: 392px; /* 380px 侧栏 + 12px 内边距 */
 }
 
 .cf-top-left-btns {

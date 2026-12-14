@@ -8,7 +8,7 @@ test.describe('设置面板', () => {
     await waitForApp(page);
     await openSettings(page);
     await expect(page.locator('.settings-modal')).toBeVisible();
-    await expect(page.locator('.settings-modal-title')).toBeVisible();
+    await expect(page.locator('.settings-nav-title')).toBeVisible();
   });
 
   test('七个 tab 都能切换并渲染内容', async ({ page }) => {

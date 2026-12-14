@@ -71,3 +71,13 @@ Dockerfile.minimal
 EmotiMate/test-results/
 EmotiMate/playwright-report/
 EmotiMate/blob-report/
+
+# 临时截图
+EmotiMate/shots/
+
+# 工具状态
+.omc/
+
+# 会话数据（运行时生成）
+python_server/**/sessions/*.json
+python_server/_legacy/

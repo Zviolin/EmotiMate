@@ -524,19 +524,19 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
           animation: slideDown 0.2s ease forwards;
         }
 
-        .settings-modal-header {
+        .settings-nav-head {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 16px 20px;
+          padding: 4px 6px 14px;
+          margin-bottom: 4px;
           border-bottom: 1px solid #eef0f2;
-          background: #fff;
-          color: #14171c;
         }
 
-        .settings-modal-title {
-          font-size: 15px;
+        .settings-nav-title {
+          font-size: 14px;
           font-weight: 600;
+          color: #14171c;
           letter-spacing: 0.01em;
         }
 
@@ -609,22 +609,14 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
           padding: 22px 26px;
         }
 
+        /* 隐藏滚动条但保留滚动 */
+        .settings-modal-content {
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+        }
+
         .settings-modal-content::-webkit-scrollbar {
-          width: 8px;
-        }
-
-        .settings-modal-content::-webkit-scrollbar-track {
-          background: #f1f1f1;
-          border-radius: 4px;
-        }
-
-        .settings-modal-content::-webkit-scrollbar-thumb {
-          background: linear-gradient(135deg, #e67e22 0%, #f39c12 100%);
-          border-radius: 4px;
-        }
-
-        .settings-modal-content::-webkit-scrollbar-thumb:hover {
-          background: linear-gradient(135deg, #d35400 0%, #e67e22 100%);
+          display: none;
         }
 
         .settings-modal-section {
@@ -874,15 +866,14 @@ export function SettingsModal({ open, onClose, apiBase = 'http://127.0.0.1:8081'
 
       <div className={`settings-modal-overlay ${isClosing ? 'closing' : ''}`} onClick={handleClose}>
         <div className={`settings-modal ${isClosing ? 'closing' : ''}`} onClick={(e) => e.stopPropagation()}>
-          <div className="settings-modal-header">
-            <span className="settings-modal-title">设置</span>
-            <button className="settings-modal-close" onClick={handleClose}>
-              <X size={18} />
-            </button>
-          </div>
-
           <div className="settings-modal-body">
             <div className="settings-modal-nav">
+              <div className="settings-nav-head">
+                <span className="settings-nav-title">设置</span>
+                <button className="settings-modal-close" onClick={handleClose} title="关闭">
+                  <X size={16} />
+                </button>
+              </div>
               <button
                 className={`settings-modal-nav-btn ${activeSettingsSub === 'knowledge' ? 'active' : ''}`}
                 onClick={() => handleTabChange('knowledge')}

@@ -682,7 +682,7 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
 
       <div className={`cf-layout ${isEntering ? 'cf-entering' : ''}`}>
         {/* 顶部按钮栏 */}
-        <div className="cf-top-bar">
+        <div className={`cf-top-bar ${sidebarOpen ? 'sidebar-open' : ''}`}>
           <div className="cf-top-left-btns">
             <button
               className={`cf-btn ${sidebarOpen ? 'active' : ''}`}

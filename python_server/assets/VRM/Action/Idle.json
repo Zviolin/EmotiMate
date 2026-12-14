@@ -1,0 +1,21 @@
+{
+    "metadata": {
+        "name": "骨骼基础姿态",
+        "duration": 0,
+        "fps": 30,
+        "boneCount": 0,
+        "blendshapeCount": 0
+    },
+    "baseRotations": {
+        "J_Bip_L_UpperArm": {"x": 0, "y": 0, "z": 1.22173},
+        "J_Bip_R_UpperArm": {"x": 0, "y": 0, "z": -1.22173},
+        "J_Bip_L_LowerArm": {"x": 0, "y": 0, "z": 0.20944},
+        "J_Bip_R_LowerArm": {"x": 0, "y": 0, "z": -0.20944},
+        "J_Bip_L_Thumb1": {"x": 0, "y": 0.2618, "z": 0},
+        "J_Bip_R_Thumb1": {"x": 0, "y": -0.2618, "z": 0},
+        "J_Bip_L_Thumb2": {"x": 0, "y": 0.34907, "z": 0},
+        "J_Bip_R_Thumb2": {"x": 0, "y": -0.34907, "z": 0},
+        "J_Bip_L_Hand": {"x": 0, "y": 0, "z": 0.2618},
+        "J_Bip_R_Hand": {"x": 0, "y": 0, "z": -0.2618}
+    }
+}

@@ -1,0 +1,361 @@
+{
+    "metadata": {
+        "name": "自然待机动画",
+        "duration": 30,
+        "fps": 30,
+        "boneCount": 59,
+        "blendshapeCount": 52
+    },
+    "names": [
+        "browDownLeft", "browDownRight", "browInnerUp", "browOuterUpLeft", "browOuterUpRight",
+        "cheekPuff", "cheekSquintLeft", "cheekSquintRight", "eyeBlinkLeft", "eyeBlinkRight",
+        "eyeLookDownLeft", "eyeLookDownRight", "eyeLookInLeft", "eyeLookInRight",
+        "eyeLookOutLeft", "eyeLookOutRight", "eyeLookUpLeft", "eyeLookUpRight",
+        "eyeSquintLeft", "eyeSquintRight", "eyeWideLeft", "eyeWideRight",
+        "jawForward", "jawLeft", "jawOpen", "jawRight", "mouthClose",
+        "mouthDimpleLeft", "mouthDimpleRight", "mouthFrownLeft", "mouthFrownRight",
+        "mouthFunnel", "mouthLeft", "mouthLowerDownLeft", "mouthLowerDownRight",
+        "mouthPressLeft", "mouthPressRight", "mouthPucker", "mouthRight",
+        "mouthRollLower", "mouthRollUpper", "mouthShrugLower", "mouthShrugUpper",
+        "mouthSmileLeft", "mouthSmileRight", "mouthStretchLeft", "mouthStretchRight",
+        "mouthUpperUpLeft", "mouthUpperUpRight", "noseSneerLeft", "noseSneerRight",
+        "tongueOut"
+    ],
+    "bones": [
+        {
+            "name": "J_Bip_C_Head",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_C_Neck/J_Bip_C_Head",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 1, "value": [0.12, 0.08, 0.05]},
+                {"t": 2, "value": [-0.08, 0.14, -0.05]},
+                {"t": 3, "value": [0.1, -0.09, 0.08]},
+                {"t": 4, "value": [0, 0, 0]},
+                {"t": 5, "value": [-0.12, 0.05, 0.05]},
+                {"t": 6, "value": [0.08, -0.14, -0.08]},
+                {"t": 7, "value": [0.12, 0.08, 0]},
+                {"t": 8, "value": [0, 0, 0]},
+                {"t": 9, "value": [-0.09, -0.09, 0.05]},
+                {"t": 10, "value": [0.08, 0.12, -0.05]},
+                {"t": 11, "value": [0, 0, 0]},
+                {"t": 12, "value": [0.11, -0.08, 0.06]},
+                {"t": 13, "value": [-0.06, 0.13, -0.03]},
+                {"t": 14, "value": [0, 0, 0]},
+                {"t": 15, "value": [-0.11, 0.06, 0.03]},
+                {"t": 16, "value": [0.1, -0.1, -0.05]},
+                {"t": 17, "value": [0.12, 0.05, 0.05]},
+                {"t": 18, "value": [0, 0, 0]},
+                {"t": 19, "value": [-0.08, -0.12, -0.06]},
+                {"t": 20, "value": [0.11, 0.07, 0.04]},
+                {"t": 21, "value": [0, 0, 0]},
+                {"t": 22, "value": [0.09, -0.08, 0.05]},
+                {"t": 23, "value": [-0.1, 0.11, -0.04]},
+                {"t": 24, "value": [0, 0, 0]},
+                {"t": 25, "value": [-0.12, 0.04, 0.04]},
+                {"t": 26, "value": [0.1, -0.12, -0.06]},
+                {"t": 27, "value": [0.12, 0.05, 0.05]},
+                {"t": 28, "value": [0, 0, 0]},
+                {"t": 29, "value": [-0.09, -0.11, -0.05]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_C_Neck",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_C_Neck",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 1.5, "value": [0.08, 0.05, 0]},
+                {"t": 3, "value": [-0.05, 0.08, 0]},
+                {"t": 4.5, "value": [0, 0, 0]},
+                {"t": 6, "value": [0.06, -0.06, 0]},
+                {"t": 7.5, "value": [-0.06, 0.06, 0]},
+                {"t": 9, "value": [0, 0, 0]},
+                {"t": 10.5, "value": [0.055, 0.055, 0]},
+                {"t": 12, "value": [-0.055, -0.055, 0]},
+                {"t": 13.5, "value": [0, 0, 0]},
+                {"t": 15, "value": [0.07, -0.04, 0]},
+                {"t": 16.5, "value": [-0.04, 0.07, 0]},
+                {"t": 18, "value": [0, 0, 0]},
+                {"t": 19.5, "value": [0.05, 0.05, 0]},
+                {"t": 21, "value": [-0.04, -0.04, 0]},
+                {"t": 22.5, "value": [0, 0, 0]},
+                {"t": 24, "value": [0.065, -0.035, 0]},
+                {"t": 25.5, "value": [-0.035, 0.065, 0]},
+                {"t": 27, "value": [0, 0, 0]},
+                {"t": 28.5, "value": [0.045, 0.045, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_C_Chest",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 0.75, "value": [0.09, 0, 0]},
+                {"t": 1.5, "value": [0.13, 0, 0]},
+                {"t": 2.25, "value": [0.09, 0, 0]},
+                {"t": 3, "value": [0, 0, 0]},
+                {"t": 3.75, "value": [-0.08, 0, 0]},
+                {"t": 4.5, "value": [-0.12, 0, 0]},
+                {"t": 5.25, "value": [-0.08, 0, 0]},
+                {"t": 6, "value": [0, 0, 0]},
+                {"t": 6.75, "value": [0.1, 0, 0]},
+                {"t": 7.5, "value": [0.125, 0, 0]},
+                {"t": 8.25, "value": [0.09, 0, 0]},
+                {"t": 9, "value": [0, 0, 0]},
+                {"t": 9.75, "value": [-0.085, 0, 0]},
+                {"t": 10.5, "value": [-0.105, 0, 0]},
+                {"t": 11.25, "value": [-0.075, 0, 0]},
+                {"t": 12, "value": [0, 0, 0]},
+                {"t": 12.75, "value": [0.095, 0, 0]},
+                {"t": 13.5, "value": [0.12, 0, 0]},
+                {"t": 14.25, "value": [0.09, 0, 0]},
+                {"t": 15, "value": [0, 0, 0]},
+                {"t": 15.75, "value": [-0.07, 0, 0]},
+                {"t": 16.5, "value": [-0.1, 0, 0]},
+                {"t": 17.25, "value": [-0.07, 0, 0]},
+                {"t": 18, "value": [0, 0, 0]},
+                {"t": 18.75, "value": [0.11, 0, 0]},
+                {"t": 19.5, "value": [0.12, 0, 0]},
+                {"t": 20.25, "value": [0.09, 0, 0]},
+                {"t": 21, "value": [0, 0, 0]},
+                {"t": 21.75, "value": [-0.065, 0, 0]},
+                {"t": 22.5, "value": [-0.095, 0, 0]},
+                {"t": 23.25, "value": [-0.065, 0, 0]},
+                {"t": 24, "value": [0, 0, 0]},
+                {"t": 24.75, "value": [0.11, 0, 0]},
+                {"t": 25.5, "value": [0.125, 0, 0]},
+                {"t": 26.25, "value": [0.09, 0, 0]},
+                {"t": 27, "value": [0, 0, 0]},
+                {"t": 27.75, "value": [-0.075, 0, 0]},
+                {"t": 28.5, "value": [-0.095, 0, 0]},
+                {"t": 29.25, "value": [-0.075, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_C_Spine",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 1, "value": [0.06, 0, 0]},
+                {"t": 2, "value": [0.09, 0, 0]},
+                {"t": 3, "value": [0.06, 0, 0]},
+                {"t": 4, "value": [0, 0, 0]},
+                {"t": 5, "value": [-0.06, 0, 0]},
+                {"t": 6, "value": [-0.09, 0, 0]},
+                {"t": 7, "value": [-0.06, 0, 0]},
+                {"t": 8, "value": [0, 0, 0]},
+                {"t": 9, "value": [0.07, 0, 0]},
+                {"t": 10, "value": [0.085, 0, 0]},
+                {"t": 11, "value": [0.06, 0, 0]},
+                {"t": 12, "value": [0, 0, 0]},
+                {"t": 13, "value": [-0.065, 0, 0]},
+                {"t": 14, "value": [-0.08, 0, 0]},
+                {"t": 15, "value": [-0.06, 0, 0]},
+                {"t": 16, "value": [0, 0, 0]},
+                {"t": 17, "value": [0.075, 0, 0]},
+                {"t": 18, "value": [0.09, 0, 0]},
+                {"t": 19, "value": [0.06, 0, 0]},
+                {"t": 20, "value": [0, 0, 0]},
+                {"t": 21, "value": [-0.055, 0, 0]},
+                {"t": 22, "value": [-0.075, 0, 0]},
+                {"t": 23, "value": [-0.055, 0, 0]},
+                {"t": 24, "value": [0, 0, 0]},
+                {"t": 25, "value": [0.08, 0, 0]},
+                {"t": 26, "value": [0.085, 0, 0]},
+                {"t": 27, "value": [0.06, 0, 0]},
+                {"t": 28, "value": [0, 0, 0]},
+                {"t": 29, "value": [-0.06, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_C_Hips",
+            "path": "J_Bip_C_Hips",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 1.5, "value": [0.05, 0, 0]},
+                {"t": 3, "value": [0.08, 0, 0]},
+                {"t": 4.5, "value": [0.05, 0, 0]},
+                {"t": 6, "value": [0, 0, 0]},
+                {"t": 7.5, "value": [-0.05, 0, 0]},
+                {"t": 9, "value": [-0.08, 0, 0]},
+                {"t": 10.5, "value": [-0.05, 0, 0]},
+                {"t": 12, "value": [0, 0, 0]},
+                {"t": 13.5, "value": [0.055, 0, 0]},
+                {"t": 15, "value": [0.07, 0, 0]},
+                {"t": 16.5, "value": [0.05, 0, 0]},
+                {"t": 18, "value": [0, 0, 0]},
+                {"t": 19.5, "value": [-0.045, 0, 0]},
+                {"t": 21, "value": [-0.065, 0, 0]},
+                {"t": 22.5, "value": [-0.045, 0, 0]},
+                {"t": 24, "value": [0, 0, 0]},
+                {"t": 25.5, "value": [0.06, 0, 0]},
+                {"t": 27, "value": [0.07, 0, 0]},
+                {"t": 28.5, "value": [0.05, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_L_UpperArm",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_L_Shoulder/J_Bip_L_UpperArm",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 6, "value": [0.02, 0, 0.03]},
+                {"t": 12, "value": [0, 0, 0]},
+                {"t": 18, "value": [-0.02, 0, -0.03]},
+                {"t": 24, "value": [0, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_R_UpperArm",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_R_Shoulder/J_Bip_R_UpperArm",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 6, "value": [0.02, 0, -0.03]},
+                {"t": 12, "value": [0, 0, 0]},
+                {"t": 18, "value": [-0.02, 0, 0.03]},
+                {"t": 24, "value": [0, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_L_LowerArm",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_L_Shoulder/J_Bip_L_UpperArm/J_Bip_L_LowerArm",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 10, "value": [0, 0, 0.02]},
+                {"t": 20, "value": [0, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_R_LowerArm",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_R_Shoulder/J_Bip_R_UpperArm/J_Bip_R_LowerArm",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 10, "value": [0, 0, -0.02]},
+                {"t": 20, "value": [0, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_L_Hand",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_L_Shoulder/J_Bip_L_UpperArm/J_Bip_L_LowerArm/J_Bip_L_Hand",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 8, "value": [0, 0, 0.01]},
+                {"t": 16, "value": [0, 0, 0]},
+                {"t": 24, "value": [0, 0, -0.01]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_R_Hand",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_R_Shoulder/J_Bip_R_UpperArm/J_Bip_R_LowerArm/J_Bip_R_Hand",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 8, "value": [0, 0, -0.01]},
+                {"t": 16, "value": [0, 0, 0]},
+                {"t": 24, "value": [0, 0, 0.01]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_L_Thumb1",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_L_Shoulder/J_Bip_L_UpperArm/J_Bip_L_LowerArm/J_Bip_L_Hand/J_Bip_L_Thumb1",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 10, "value": [0, 0.005, 0]},
+                {"t": 20, "value": [0, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_R_Thumb1",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_R_Shoulder/J_Bip_R_UpperArm/J_Bip_R_LowerArm/J_Bip_R_Hand/J_Bip_R_Thumb1",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 10, "value": [0, -0.005, 0]},
+                {"t": 20, "value": [0, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_L_Thumb2",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_L_Shoulder/J_Bip_L_UpperArm/J_Bip_L_LowerArm/J_Bip_L_Hand/J_Bip_L_Thumb1/J_Bip_L_Thumb2",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 10, "value": [0, 0.005, 0]},
+                {"t": 20, "value": [0, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_R_Thumb2",
+            "path": "J_Bip_C_Hips/J_Bip_C_Spine/J_Bip_C_Chest/J_Bip_C_UpperChest/J_Bip_R_Shoulder/J_Bip_R_UpperArm/J_Bip_R_LowerArm/J_Bip_R_Hand/J_Bip_R_Thumb1/J_Bip_R_Thumb2",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 10, "value": [0, -0.005, 0]},
+                {"t": 20, "value": [0, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_L_UpperLeg",
+            "path": "J_Bip_C_Hips/J_Bip_L_UpperLeg",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 10, "value": [0, 0, 0.015]},
+                {"t": 20, "value": [0, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        },
+        {
+            "name": "J_Bip_R_UpperLeg",
+            "path": "J_Bip_C_Hips/J_Bip_R_UpperLeg",
+            "rotation": {"order": "XYZ"},
+            "keyframes": [
+                {"t": 0, "value": [0, 0, 0]},
+                {"t": 10, "value": [0, 0, -0.015]},
+                {"t": 20, "value": [0, 0, 0]},
+                {"t": 30, "value": [0, 0, 0]}
+            ]
+        }
+    ],
+    "keyframes": [
+        {"t": 0, "weights": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 3.5, "weights": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 4, "weights": [0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0.3,0.3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 4.5, "weights": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 9, "weights": [0,0,0.05,0.05,0,0.1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.08,0.08,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 10, "weights": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 14.5, "weights": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 15, "weights": [0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0.3,0.3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 15.5, "weights": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 20, "weights": [0,0,0.03,0.03,0,0.08,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.08,0.08,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 21, "weights": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 25.5, "weights": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 26, "weights": [0,0,0,0,0,0,0,0,0.8,0.8,0,0,0,0,0,0,0,0,0.2,0.2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 26.5, "weights": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"t": 30, "weights": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+    ]
+}
