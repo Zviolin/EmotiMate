@@ -81,33 +81,15 @@ print(f"Debug mode: {config['debug']}")
 ```json
 {
   "_comment": "LLM 配置文件",
-  "active_config": "MiniMax-M2.7",
+  "active_config": "qianfan",
   "configs": {
-    "MiniMax-M2.7": {
-      "name": "MiniMax-M2.7",
-      "api_key": "sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "base_url": "https://api.minimax.chat/v1",
-      "model": "MiniMax-M2.7",
+    "qianfan": {
+      "name": "qianfan",
+      "api_key": "bce-v3/your-qianfan-api-key",
+      "base_url": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+      "model": "deepseek-v4.1-flash",
       "temperature": 0.7,
-      "max_tokens": 1000,
-      "timeout": 30
-    },
-    "MiniMax-M2.5": {
-      "name": "MiniMax-M2.5",
-      "api_key": "sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "base_url": "https://api.minimax.chat/v1",
-      "model": "MiniMax-M2.5",
-      "temperature": 0.7,
-      "max_tokens": 1000,
-      "timeout": 30
-    },
-    "GPT-4": {
-      "name": "GPT-4",
-      "api_key": "sk-your-openai-api-key",
-      "base_url": "https://api.openai.com/v1",
-      "model": "gpt-4",
-      "temperature": 0.7,
-      "max_tokens": 2000,
+      "max_tokens": 800,
       "timeout": 60
     }
   }
@@ -151,14 +133,14 @@ all_configs = config_manager.get_all_configs()
 active_config = config_manager.get_active_config()
 
 # 获取指定配置
-specific_config = config_manager.get_config("MiniMax-M2.7")
+specific_config = config_manager.get_config("qianfan")
 ```
 
 #### 4.4.2 切换配置
 
 ```python
 # 切换到指定配置
-success = config_manager.set_active_config("GPT-4")
+success = config_manager.set_active_config("qianfan")
 
 if success:
     print("配置切换成功")
@@ -188,7 +170,7 @@ config_manager.add_config(new_config)
 
 ```python
 # 删除配置（不能删除当前活动配置）
-config_manager.remove_config("MiniMax-M2.5")
+config_manager.remove_config("qianfan")
 ```
 
 ### 4.5 环境变量支持

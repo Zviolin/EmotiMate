@@ -77,11 +77,11 @@ export function SettingsModal({ open, onClose, apiBase = BASE_URL }: SettingsMod
   const [newLLMConfig, setNewLLMConfig] = useState({
     name: '',
     api_key: '',
-    base_url: 'https://api.minimax.chat/v1',
-    model: 'MiniMax-M2.7',
+    base_url: 'https://qianfan.baidubce.com/v2/tokenplan/personal',
+    model: 'deepseek-v4.1-flash',
     temperature: 0.7,
-    max_tokens: 1000,
-    timeout: 30
+    max_tokens: 800,
+    timeout: 60
   });
 
   // RAG State
@@ -184,11 +184,11 @@ export function SettingsModal({ open, onClose, apiBase = BASE_URL }: SettingsMod
         setNewLLMConfig({
           name: '',
           api_key: '',
-          base_url: 'https://api.minimax.chat/v1',
-          model: 'MiniMax-M2.7',
+          base_url: 'https://qianfan.baidubce.com/v2/tokenplan/personal',
+          model: 'deepseek-v4.1-flash',
           temperature: 0.7,
-          max_tokens: 1000,
-          timeout: 30
+          max_tokens: 800,
+          timeout: 60
         });
       } else {
         toast(data.error || '添加失败', 'error');
