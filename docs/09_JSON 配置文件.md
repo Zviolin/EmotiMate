@@ -85,7 +85,7 @@ print(f"Debug mode: {config['debug']}")
   "configs": {
     "MiniMax-M2.7": {
       "name": "MiniMax-M2.7",
-      "api_key": "sk-REDACTED-MINIMAX-KEY",
+      "api_key": "sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       "base_url": "https://api.minimax.chat/v1",
       "model": "MiniMax-M2.7",
       "temperature": 0.7,
@@ -94,7 +94,7 @@ print(f"Debug mode: {config['debug']}")
     },
     "MiniMax-M2.5": {
       "name": "MiniMax-M2.5",
-      "api_key": "sk-REDACTED-MINIMAX-KEY",
+      "api_key": "sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       "base_url": "https://api.minimax.chat/v1",
       "model": "MiniMax-M2.5",
       "temperature": 0.7,
