@@ -913,41 +913,40 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
       )}
 
       <div className={`ec-layout ${isEntering ? 'ec-entering' : ''}`}>
-        {/* 左侧按钮 */}
-        <button
-          className={`ec-btn ${sidebarOpen ? 'active' : ''}`}
-          title={sidebarOpen ? '收起侧边栏' : '展开侧边栏'}
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          style={{ position: 'fixed', top: 16, left: 12, zIndex: 100 }}
-        >
-          {sidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
-        </button>
-        <button
-          className="ec-btn"
-          title="切换到聊天模式"
-          onClick={onBack}
-          style={{ position: 'fixed', top: 16, left: 68, zIndex: 100 }}
-        >
-          <MessageCircle size={18} />
-        </button>
-
-        {/* 右侧按钮 */}
-        <button
-          className={`ec-btn ${vrmScrollLocked ? 'active' : ''}`}
-          title={vrmScrollLocked ? '解锁视角' : '锁定视角'}
-          onClick={() => setVrmScrollLocked(!vrmScrollLocked)}
-          style={{ position: 'fixed', top: 16, right: 68, zIndex: 100 }}
-        >
-          {vrmScrollLocked ? <Lock size={18} /> : <Unlock size={18} />}
-        </button>
-        <button
-          className="ec-btn"
-          title="聊天记录"
-          onClick={() => setChatPanelOpen(!chatPanelOpen)}
-          style={{ position: 'fixed', top: 16, right: 12, zIndex: 100 }}
-        >
-          <History size={18} />
-        </button>
+        {/* 顶部按钮栏 */}
+        <div className="ec-top-bar">
+          <div className="ec-top-left-btns">
+            {/* 侧栏展开后由面板内的 X 关闭，这里只保留展开入口（与聊天页一致，避免两个关闭按钮） */}
+            {!sidebarOpen && (
+              <button
+                className="ec-btn ec-sidebar-toggle"
+                title="展开侧边栏"
+                onClick={() => setSidebarOpen(true)}
+              >
+                <ChevronRight size={18} />
+              </button>
+            )}
+            <button className="ec-btn" title="切换到聊天模式" onClick={onBack}>
+              <MessageCircle size={18} />
+            </button>
+          </div>
+          <div className="ec-top-right-btns">
+            <button
+              className={`ec-btn ${vrmScrollLocked ? 'active' : ''}`}
+              title={vrmScrollLocked ? '解锁视角' : '锁定视角'}
+              onClick={() => setVrmScrollLocked(!vrmScrollLocked)}
+            >
+              {vrmScrollLocked ? <Lock size={18} /> : <Unlock size={18} />}
+            </button>
+            <button
+              className={`ec-btn ${chatPanelOpen ? 'active' : ''}`}
+              title={chatPanelOpen ? '收起聊天记录' : '聊天记录'}
+              onClick={() => setChatPanelOpen(!chatPanelOpen)}
+            >
+              <History size={18} />
+            </button>
+          </div>
+        </div>
 
         {/* VRM区域 */}
         <div className="ec-vrm-area">
@@ -1056,7 +1055,11 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
             collapsed={!sidebarOpen}
             onToggle={() => setSidebarOpen(!sidebarOpen)}
             onOpenSettings={() => setSettingsOpen(true)}
-            onNewChat={() => setMessages([])}
+            onNewChat={() => {
+              setMessages([]);
+              setBubbles([]);
+              setCurrentSessionId(null);
+            }}
             onSelectSession={setCurrentSessionId}
             onSessionCreated={onSessionCreated}
             onDeleteSession={(sessionId) => {
@@ -1075,7 +1078,7 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
 
         {/* 聊天记录面板 */}
         {!isEntering && (
-          <div className="ec-chat-panel">
+          <div className={`ec-chat-panel ${chatPanelOpen ? 'open' : ''}`}>
             <div className="ec-chat-header">
               <button className="ec-chat-delete-session" onClick={handleDeleteSession} title="删除会话">
                 <Trash2 size={18} />

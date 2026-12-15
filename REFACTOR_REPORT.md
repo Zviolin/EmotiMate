@@ -477,3 +477,32 @@ cd ../python_server && python tests/bench/bench_sessions.py
 - 实测 `/audio2expression` 返回 57 帧 × 58 维；聊天 `sentence` 事件带 `expression_url`，
   表情 JSON 落盘并同步 MinIO；CPU torch 下约 20s/句
 - 默认模型名改为 `deepseek-v4.1-flash`（`.env` / settings / qianfan client / schemas / 前端下拉）
+
+### 2026-12-15 补充：沉浸模式侧栏关不掉 / 聊天记录跨页不同步
+
+根因（两个独立 bug）：
+
+1. **CSS 模板插值未求值**：`EmotiChatViewer.css` 里写了
+   `right: ${chatPanelOpen ? '0' : '-420px'}`，但该文件通过 `?raw` 作为**纯字符串**
+   注入 `<style>`，`${}` 不会被求值。浏览器丢弃这条非法声明 → 右侧聊天记录面板
+   永远停在 `right: 0` 且常驻，`z-index: 200` 又压住左上角按钮，
+   于是「侧栏完全无法收缩」。
+   修复：改为静态 `right: -420px` + `.ec-chat-panel.open { right: 0 }` 修饰类。
+
+2. **沉浸模式使用假会话 ID**：`use-emotichat.ts` 中 `currentSessionIdRef` 初始化为
+   字符串 `'default'` 且从不写回全局 store，导致沉浸模式每轮都新建会话、
+   侧栏看不到记录、切回聊天页记录丢失。
+   修复：初始值取 `useUIStore.getState().currentSessionId`，收到 `session_id`
+   事件时同步写回 store；`sendMessage` 前以全局会话为准；`onNewChat` 同时清空
+   全局会话 ID。
+
+附带修正：沉浸模式顶部按钮改为与聊天页一致的 `.ec-top-bar`（展开按钮仅在侧栏
+收起时显示，避免两个关闭入口）；`onNewChat` 同时清空气泡。
+
+新增 E2E：
+- `e2e/immersive.spec.ts`（3 个）：侧栏可关闭、切到模型 tab 后仍可关闭、
+  聊天记录面板默认收起且可开关
+- `e2e/session-sync.spec.ts`（2 个）：聊天页会话在沉浸模式可见 + 沉浸模式发消息
+  回聊天页仍在同一会话；侧栏切换会话后聊天页显示对应内容
+
+全量 E2E 36 个通过（原 31 + 新增 5）。

@@ -26,6 +26,12 @@
   pointer-events: auto;
 }
 
+.ec-top-left-btns,
+.ec-top-right-btns {
+  display: flex;
+  gap: 8px;
+}
+
 .ec-btn {
   width: 44px;
   height: 44px;
@@ -295,10 +301,13 @@
   }
 }
 
-/* 聊天记录面板 */
+/* 聊天记录面板
+ * 注意：本文件用 ?raw 导入后作为纯字符串注入 <style>，不支持 ${} 插值
+ * （曾写成 right: ${chatPanelOpen ? '0' : '-420px'}，浏览器解析失败导致面板常驻且关不掉）。
+ * 开合统一由 .open 修饰类控制。 */
 .ec-chat-panel {
   position: fixed;
-  right: ${chatPanelOpen ? '0' : '-420px'};
+  right: -420px;
   top: 50%;
   transform: translateY(-50%);
   width: 420px;
@@ -312,6 +321,10 @@
   display: flex;
   flex-direction: column;
   box-shadow: -8px 0 40px rgba(0, 0, 0, 0.15);
+}
+
+.ec-chat-panel.open {
+  right: 0;
 }
 
 .ec-chat-header {
@@ -520,7 +533,11 @@
 @media (max-width: 768px) {
   .ec-chat-panel {
     width: 100%;
-    right: ${chatPanelOpen ? '0' : '-100%'};
+    right: -100%;
+  }
+
+  .ec-chat-panel.open {
+    right: 0;
   }
 
   .ec-session-item {

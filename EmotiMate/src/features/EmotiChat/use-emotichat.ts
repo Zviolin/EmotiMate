@@ -83,7 +83,9 @@ export function useEmotiChat(): UseEmotiChatReturn {
   const [currentAudioDuration, setCurrentAudioDuration] = useState<number>(0);
 
   const streamReaderRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
-  const currentSessionIdRef = useRef<string>('default');
+  // 会话 ID 与全局 store 共享：聊天页 / 沉浸页看到的是同一份记录。
+  // 之前固定为 'default'，导致沉浸模式每轮都新建会话，侧栏也看不到。
+  const currentSessionIdRef = useRef<string | null>(useUIStore.getState().currentSessionId);
   const pausedInputTextRef = useRef<string>('');
   
   // 流式播放队列
@@ -849,6 +851,12 @@ export function useEmotiChat(): UseEmotiChatReturn {
   const sendMessage = useCallback(async (text: string) => {
     if (!text.trim()) return;
 
+    // 以全局会话为唯一来源（从聊天页切过来时沿用同一会话）
+    const globalSessionId = useUIStore.getState().currentSessionId;
+    if (globalSessionId !== currentSessionIdRef.current) {
+      currentSessionIdRef.current = globalSessionId;
+    }
+
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
       role: 'user',
@@ -989,6 +997,8 @@ export function useEmotiChat(): UseEmotiChatReturn {
 
               if (parsed.type === 'session_id' && parsed.session_id) {
                 currentSessionIdRef.current = parsed.session_id;
+                // 同步到全局 store：侧栏刷新、切回聊天页时继续同一会话
+                useUIStore.getState().setCurrentSessionId(parsed.session_id);
               }
             } catch (e) {
               console.error('解析 SSE 数据失败:', e);
@@ -998,7 +1008,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
       }
 
       // 播放队列会自动处理剩下的内容
-      
+
     } catch (error) {
       console.error('发送消息失败:', error);
     } finally {
@@ -1184,6 +1194,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
 
               if (parsed.type === 'session_id' && parsed.session_id) {
                 currentSessionIdRef.current = parsed.session_id;
+                useUIStore.getState().setCurrentSessionId(parsed.session_id);
               }
             } catch (e) {
               console.error('解析 SSE 数据失败:', e);

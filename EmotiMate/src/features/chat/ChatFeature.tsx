@@ -381,8 +381,10 @@ export function ChatFeature({ onImmersiveMode, onSessionCreated, isEntering }: C
 
   const handleNewChat = useCallback(() => {
     setCurrentSessionId(null);
+    setGlobalSessionId(null);
     setMessages([]);
-  }, []);
+    setVisibleMessages(new Set());
+  }, [setGlobalSessionId]);
 
   const handleDeleteSession = useCallback((sessionId: string) => {
     // 如果删除的是当前会话，清除当前会话
