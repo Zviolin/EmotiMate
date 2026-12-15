@@ -36,6 +36,8 @@ export interface UseEmotiChatReturn {
   applyExpression: (expressionUrl: string) => void;
   stopExpression: () => void;
   stopAllPlayback: () => void;
+  /** 重新拉取 VRM 列表（上传新模型后调用） */
+  refreshVRMList: () => void;
 }
 
 export function useEmotiChat(): UseEmotiChatReturn {
@@ -296,16 +298,18 @@ export function useEmotiChat(): UseEmotiChatReturn {
       });
   }, [log]);
 
-  const loadVRMList = useCallback(() => {
-    if (vrmFiles.length > 0) return;
+  const loadVRMList = useCallback((force = false) => {
+    // force=true 用于上传后刷新（否则列表一直用首次加载的结果，新模型看不到）
+    if (!force && vrmFiles.length > 0) return;
 
     fetch(`${BASE_URL}/api/vrm/list`)
       .then((res) => res.json())
       .then((data) => {
-        setVrmFiles(data.files || []);
-        if (data.files && data.files.length > 0) {
-          const firstVRM = data.files[0].path;
-          setSelectedVRM(firstVRM);
+        const files = data.files || [];
+        setVrmFiles(files);
+        if (files.length > 0) {
+          // 保持当前选择；没有选择时默认第一个
+          setSelectedVRM((prev) => prev ?? files[0].path);
         }
       })
       .catch((err) => {
@@ -1241,6 +1245,7 @@ export function useEmotiChat(): UseEmotiChatReturn {
     handleSendMessage,
     applyExpression,
     stopExpression,
-    stopAllPlayback
+    stopAllPlayback,
+    refreshVRMList: () => loadVRMList(true),
   };
 }

@@ -28,11 +28,13 @@ interface SidebarProps {
   vrmFiles?: { name: string; path: string }[];
   selectedVRM?: string | null;
   onVRMSelect?: (path: string) => void;
+  /** 上传成功后通知父组件刷新模型列表 */
+  onVRMUploaded?: () => void;
 }
 
 type TabType = 'chat' | 'model';
 
-export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat, onSelectSession, onSessionCreated, onDeleteSession, vrmFiles, selectedVRM, onVRMSelect }: SidebarProps) {
+export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat, onSelectSession, onSessionCreated, onDeleteSession, vrmFiles, selectedVRM, onVRMSelect, onVRMUploaded }: SidebarProps) {
   // 受控组件：打开状态完全由父组件的 collapsed 决定。
   // 之前内部再维护一份 isOpen，toggle 时两边同时翻转导致互相抵消，侧栏关不掉。
   const isOpen = !collapsed;
@@ -76,9 +78,15 @@ export function Sidebar({ collapsed = true, onToggle, onOpenSettings, onNewChat,
     setIsUploading(true);
     try {
       await apiUpload('/api/vrm/upload', file, 'file');
-    } catch { console.error('Upload failed'); }
-    finally { setIsUploading(false); }
-  }, []);
+      // 上传后刷新列表，否则新模型要重启页面才出现
+      onVRMUploaded?.();
+    } catch (err) {
+      console.error('上传 VRM 失败:', err);
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
+    }
+  }, [onVRMUploaded]);
 
   const toggleSidebar = useCallback(() => {
     onToggle?.();

@@ -8,16 +8,25 @@
   overflow: hidden;
 }
 
+/* 布局变量：侧栏 / 聊天记录面板展开时，中央内容整体让位而不是被压住。
+ * 由 EmotiChatViewer.tsx 在 .ec-layout 上设置。 */
+.ec-layout {
+  --ec-left: 0px;
+  --ec-right: 0px;
+}
+
 .ec-top-bar {
   height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  /* 左侧按钮让开侧栏，右侧按钮让开聊天记录面板 */
+  padding: 0 calc(12px + var(--ec-right)) 0 calc(12px + var(--ec-left));
   flex-shrink: 0;
   z-index: 200;
   position: relative;
   background: transparent;
+  transition: padding 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   /* 条本身不拦截点击，否则会挡住侧栏内的关闭按钮 */
   pointer-events: none;
 }
@@ -113,35 +122,37 @@
   to { transform: rotate(360deg); }
 }
 
-/* 气泡区域 */
+/* 气泡区域：居中于「侧栏右缘 ~ 记录面板左缘」之间的可用区域 */
 .ec-bubbles-top {
   position: fixed;
   top: 72px;
-  left: 50%;
+  left: calc(var(--ec-left) + (100% - var(--ec-left) - var(--ec-right)) / 2);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  max-width: 40%;
+  max-width: min(40%, calc(100% - var(--ec-left) - var(--ec-right)));
   width: 40%;
   pointer-events: auto;
   z-index: 50;
+  transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .ec-bubbles-bottom {
   position: fixed;
   bottom: 120px;
-  left: 50%;
+  left: calc(var(--ec-left) + (100% - var(--ec-left) - var(--ec-right)) / 2);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  max-width: 70%;
+  max-width: min(70%, calc(100% - var(--ec-left) - var(--ec-right)));
   width: 70%;
   pointer-events: auto;
   z-index: 50;
+  transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .ec-bubble {
@@ -299,6 +310,13 @@
     transform: scale(1.15);
     box-shadow: 0 4px 20px rgba(230, 126, 34, 0.5);
   }
+}
+
+/* 输入区：随侧栏 / 记录面板平移，避免被压住 */
+.ec-layout .chat-input-wrapper {
+  left: calc(var(--ec-left) + (100% - var(--ec-left) - var(--ec-right)) / 2);
+  width: min(90%, calc(100% - var(--ec-left) - var(--ec-right) - 24px));
+  transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1), width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* 聊天记录面板

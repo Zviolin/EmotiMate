@@ -96,6 +96,7 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
     applyExpression,
     stopExpression,
     stopAllPlayback,
+    refreshVRMList,
   } = useEmotiChat();
 
   const { bubbleDuration, maxBubbleDuration, showUserBubble, vrmScrollLocked, setVrmScrollLocked, currentSessionId, setCurrentSessionId, cameraEnabled, setCameraEnabled, voiceInputEnabled, emotionDetectionEnabled, recognitionInterval } = useUIStore();
@@ -855,50 +856,9 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
     }
   }, [messageToDelete, deleteType, currentSessionId]);
 
-  // 情感检测定时器引用
-  const emotionDetectionTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  
-  // 模拟情感检测 - 实际应用中可以调用真实的情感分析API
-  const detectEmotion = useCallback(() => {
-    const emotions = ['开心', '中性', '专注', '疑惑', '平静'];
-    const randomEmotion = emotions[Math.floor(Math.random() * emotions.length)];
-    return randomEmotion;
-  }, []);
-  
-  const handleVoiceToggle = useCallback(() => {
-    setIsRecording(prev => {
-      const newState = !prev;
-      
-      if (newState) {
-        // 开始录音 - 启动情感检测
-        if (emotionDetectionEnabled && emotionDetectionTimerRef.current === null) {
-          emotionDetectionTimerRef.current = setInterval(() => {
-            const emotion = detectEmotion();
-            // 将情感添加到输入框
-            setInputText(`${inputTextRef.current} (${emotion})`);
-          }, recognitionInterval * 1000);
-        }
-      } else {
-        // 停止录音 - 清除情感检测定时器
-        if (emotionDetectionTimerRef.current) {
-          clearInterval(emotionDetectionTimerRef.current);
-          emotionDetectionTimerRef.current = null;
-        }
-      }
-      
-      return newState;
-    });
-  }, [emotionDetectionEnabled, recognitionInterval, detectEmotion, setInputText]);
-  
-  // 清理定时器
-  useEffect(() => {
-    return () => {
-      if (emotionDetectionTimerRef.current) {
-        clearInterval(emotionDetectionTimerRef.current);
-        emotionDetectionTimerRef.current = null;
-      }
-    };
-  }, []);
+  // 语音录音由 ChatInput 内部的真实流式 ASR 驱动（enableStreamingASR /
+  // useRealtimeEmotionASR），这里只同步按钮状态。
+  // 旧实现会在录音期间往输入框塞随机情感标签，既不录音也不是真实识别，已删除。
 
   return (
     <>
@@ -912,7 +872,16 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
         </div>
       )}
 
-      <div className={`ec-layout ${isEntering ? 'ec-entering' : ''}`}>
+      <div
+        className={`ec-layout ${isEntering ? 'ec-entering' : ''}`}
+        style={
+          {
+            // 侧栏 / 记录面板展开时，中央内容让位（CSS 变量见 EmotiChatViewer.css）
+            '--ec-left': sidebarOpen ? '380px' : '0px',
+            '--ec-right': chatPanelOpen ? '420px' : '0px',
+          } as React.CSSProperties
+        }
+      >
         {/* 顶部按钮栏 */}
         <div className="ec-top-bar">
           <div className="ec-top-left-btns">
@@ -1044,8 +1013,20 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
           disabled={isLoadingResponse}
           isLoading={streamingStatus !== 'idle'}
           isRecording={isRecording}
-          onVoiceToggle={handleVoiceToggle}
+          onVoiceToggle={() => setIsRecording(prev => !prev)}
           onPause={pauseResponse}
+          // 与聊天页一致：真实流式 ASR + 情感同步（此前沉浸模式只往输入框塞随机情感，不录音）
+          enableStreamingASR={voiceInputEnabled}
+          useRealtimeEmotionASR={voiceInputEnabled}
+          emotionInterval={recognitionInterval}
+          onInterimResult={(text) => {
+            if (text) setInputText(text);
+          }}
+          onEmotionSync={(asrText, emotion) => {
+            if (asrText && asrText.trim()) {
+              setInputText(`(${emotion || '中性'})${asrText}`);
+            }
+          }}
         />
 
         {/* 侧边栏 */}
@@ -1073,6 +1054,7 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
           vrmFiles={vrmFiles}
             selectedVRM={selectedVRM}
             onVRMSelect={setSelectedVRM}
+            onVRMUploaded={refreshVRMList}
           />
         )}
 
