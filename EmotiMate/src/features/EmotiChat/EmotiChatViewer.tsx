@@ -97,6 +97,7 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
     stopExpression,
     stopAllPlayback,
     refreshVRMList,
+    streamingSessionIdRef,
   } = useEmotiChat();
 
   const { bubbleDuration, maxBubbleDuration, showUserBubble, vrmScrollLocked, setVrmScrollLocked, currentSessionId, setCurrentSessionId, cameraEnabled, setCameraEnabled, voiceInputEnabled, emotionDetectionEnabled, recognitionInterval } = useUIStore();
@@ -461,6 +462,13 @@ export function EmotiChatViewer({ onBack, onSessionCreated, isEntering }: EmotiC
   // 加载历史消息
   useEffect(() => {
     if (currentSessionId) {
+      // 首轮对话时，后端返回的 session_id 会回写 store，触发本 effect。
+      // 此时消息正在流式生成，若继续清空+重载，会把刚出现的气泡冲掉。
+      if (streamingSessionIdRef.current === currentSessionId) {
+        streamingSessionIdRef.current = null;
+        return;
+      }
+
       // 重置状态，确保每次切换会话都重新加载
       hasLoadedMessagesRef.current = false;
       setBubbles([]);

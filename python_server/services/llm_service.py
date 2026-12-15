@@ -63,7 +63,7 @@ class LLMConfigStore:
             except (OSError, json.JSONDecodeError):
                 pass
 
-        # 环境变量优先：有 QIANFAN_API_KEY 就覆盖同名配置
+        # 环境变量提供千帆配置（密钥以 .env 为准，覆盖同名配置）
         settings = get_settings()
         if settings.qianfan_api_key:
             env_cfg = LLMConfig(
@@ -73,7 +73,10 @@ class LLMConfigStore:
                 model=settings.qianfan_model,
             )
             configs["qianfan"] = env_cfg
-            active = "qianfan"
+            # 仅在没有可用选择时才默认用 qianfan；
+            # 否则用户在设置面板里选的配置会被环境变量每次覆盖（选择不生效）。
+            if not active or active not in configs:
+                active = "qianfan"
 
         self._cache, self._active = configs, active
         return configs, active

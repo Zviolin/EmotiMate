@@ -3,6 +3,7 @@
 回归背景：重构后 stream() 只发 text_chunk，前端 ChatFeature 只认 sentence 事件
 （marked_text/text），导致所有回复都显示为"抱歉，没有收到回复。"
 """
+
 from __future__ import annotations
 
 import json
@@ -100,7 +101,11 @@ async def _collect(svc: ChatService, *args, **kwargs) -> list[dict]:
 
 class TestTextPipeline:
     def test_split_sentences(self):
-        assert sp.split_sentences("你好。今天怎么样？我很好！") == ["你好。", "今天怎么样？", "我很好！"]
+        assert sp.split_sentences("你好。今天怎么样？我很好！") == [
+            "你好。",
+            "今天怎么样？",
+            "我很好！",
+        ]
         assert sp.split_sentences("Hello world. Bye!") == ["Hello world.", "Bye!"]
         assert sp.split_sentences("没有标点") == ["没有标点"]
         assert sp.split_sentences("") == []
@@ -155,14 +160,15 @@ class TestChatStream:
         assert qa_folder.startswith(f"{sid}/qa_")
 
         # 音频与表情文件真实落盘，URL 与前端约定一致
-        assert first["audio_url"] == f"/output/{qa_folder}/audio/{qa_folder.split('/')[-1]}_0000.mp3"
+        assert (
+            first["audio_url"] == f"/output/{qa_folder}/audio/{qa_folder.split('/')[-1]}_0000.mp3"
+        )
         assert second["audio_url"].endswith("_0001.mp3")
         assert first["expression_url"].endswith("_0000.json")
         assert first["success"] is True
         qa_dir = temp_settings.output_dir / qa_folder
         assert (qa_dir / "audio" / f"{qa_folder.split('/')[-1]}_0000.mp3").is_file()
-        assert (qa_dir / "expression" / "expr_"
-                f"{qa_folder.split('/')[-1]}_0000.json").is_file()
+        assert (qa_dir / "expression" / f"expr_{qa_folder.split('/')[-1]}_0000.json").is_file()
         assert len(tts.calls) == 2
 
         # 会话保存了 assistant 消息与回放字段

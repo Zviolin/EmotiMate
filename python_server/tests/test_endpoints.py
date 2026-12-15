@@ -3,6 +3,7 @@
 这是回归测试 —— 重构时曾漏掉 /api/vrm/* 三个端点，
 手写清单没发现，只有自动比对才能保证。
 """
+
 from __future__ import annotations
 
 import re
@@ -28,7 +29,7 @@ def _collect_frontend_paths() -> set[str]:
         text = file.read_text(encoding="utf-8", errors="ignore")
         for match in PATH_RE.findall(text):
             # 去掉模板插值：/api/sessions/${id} -> /api/sessions
-            clean = match.split('${')[0].rstrip('/')
+            clean = match.split("${")[0].rstrip("/")
             # 跳过明显是测试用的假路径
             if clean in {"/api/bad", "/api/missing", "/api/models"}:
                 continue

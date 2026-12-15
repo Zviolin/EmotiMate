@@ -4,6 +4,7 @@
 用法:
     python tests/contract/snapshot.py --out baseline.json
 """
+
 from __future__ import annotations
 
 import argparse

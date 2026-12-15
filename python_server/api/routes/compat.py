@@ -332,41 +332,53 @@ async def chat_session_rename_alias(
 
 
 @router.post("/config/llm/add")
-async def llm_add_alias(body: dict) -> dict:
-    from main import app as _app
-
-    svc = _app.state.llm
+async def llm_add_alias(body: dict, request: Request) -> dict:
     from services.llm_service import LLMConfig
 
+    svc = request.app.state.llm
     svc._store.add(
         LLMConfig(
             name=body.get("name", ""),
             api_key=body.get("api_key", ""),
             base_url=body.get("base_url", ""),
             model=body.get("model", ""),
-            temperature=body.get("temperature", 0.7),
-            max_tokens=body.get("max_tokens", 800),
+            temperature=float(body.get("temperature", 0.7)),
+            max_tokens=int(body.get("max_tokens", 800)),
+            timeout=float(body.get("timeout", 60.0)),
         )
     )
     return {"code": "ok", "msg": "ok", "data": {"list": svc._store.list()}}
 
 
 @router.post("/config/llm/delete")
-async def llm_delete_alias(body: dict) -> dict:
-    from main import app as _app
-
-    svc = _app.state.llm
+async def llm_delete_alias(body: dict, request: Request) -> dict:
+    svc = request.app.state.llm
     svc._store.delete(body.get("name", ""))
     return {"code": "ok", "msg": "ok", "data": {"list": svc._store.list()}}
 
 
 @router.post("/config/llm/update")
-async def llm_update_alias(body: dict) -> dict:
-    from main import app as _app
+async def llm_update_alias(body: dict, request: Request) -> dict:
+    """更新已有 LLM 配置（局部字段）。
 
-    svc = _app.state.llm
+    此前误实现为 delete，设置面板一保存就会把配置删掉。
+    """
+    from services.llm_service import LLMConfig
+
+    svc = request.app.state.llm
     name = body.get("name", "")
-    svc._store.delete(name)
+    current = svc._store.get(name)  # 不存在会抛 NotFound
+    svc._store.add(
+        LLMConfig(
+            name=name,
+            api_key=body.get("api_key", current.api_key),
+            base_url=body.get("base_url", current.base_url),
+            model=body.get("model", current.model),
+            temperature=float(body.get("temperature", current.temperature)),
+            max_tokens=int(body.get("max_tokens", current.max_tokens)),
+            timeout=float(body.get("timeout", current.timeout)),
+        )
+    )
     return {"code": "ok", "msg": "ok", "data": {"list": svc._store.list()}}
 
 

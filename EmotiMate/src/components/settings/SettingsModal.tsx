@@ -15,6 +15,16 @@ import { useEmotionStore } from '../../hooks/useEmotionStore';
 import { useUIStore } from '../../hooks/useUIStore';
 import { BASE_URL } from '../../api/client';
 
+/** 后端可能返回 {success} 或 {code:'ok',data:{...}}，统一取出业务数据。 */
+function unwrap<T = Record<string, unknown>>(body: unknown): T | null {
+  if (!body || typeof body !== 'object') return null;
+  const b = body as Record<string, unknown>;
+  if (b.code === 'ok' || b.success === true) {
+    return ((b.data ?? b) as T) ?? null;
+  }
+  return null;
+}
+
 /** 后端可能返回 {success} 或 {code:'ok',data:{success}}，统一判断。 */
 function isOk(data: unknown): boolean {
   if (!data || typeof data !== 'object') return false;
@@ -36,6 +46,9 @@ interface LLMConfig {
   max_tokens: number;
   timeout?: number;
   is_active?: boolean;
+  /** 后端 /api/config/llm 返回的活动标记 */
+  active?: boolean;
+  configured?: boolean;
 }
 
 interface RAGFile {
@@ -110,11 +123,11 @@ export function SettingsModal({ open, onClose, apiBase = BASE_URL }: SettingsMod
       try {
         const llmRes = await fetch(`${apiBase}/api/config/llm`);
         if (llmRes.ok) {
-          const llmData = await llmRes.json();
-          if (llmData.success) {
-            setLlmConfigs(llmData.configs || []);
-            setLlmActiveConfig(llmData.active_config || '');
-          }
+          const data = unwrap<{ list?: unknown[] }>(await llmRes.json());
+          const list = (data?.list ?? []) as LLMConfig[];
+          setLlmConfigs(list);
+          // 后端用每项的 active 标记，没有单独的 active_config 字段
+          setLlmActiveConfig(list.find((c) => c.active)?.name ?? '');
         }
       } catch (llmErr) {
         console.error('Load LLM config error:', llmErr);
@@ -125,13 +138,14 @@ export function SettingsModal({ open, onClose, apiBase = BASE_URL }: SettingsMod
       try {
         const ragRes = await fetch(`${apiBase}/api/config/rag`);
         if (ragRes.ok) {
-          const ragData = await ragRes.json();
-          if (ragData.success) {
-            setRagEnabled(ragData.config?.enabled ?? true);
-            setSimilarityThreshold(ragData.config?.similarity_threshold ?? 0.7);
-            setMaxRetrievedChunks(ragData.config?.max_retrieved_chunks ?? 5);
-            setRagFiles(ragData.files || []);
-          }
+          const data = unwrap<{ chunk_count?: number; exists?: boolean }>(await ragRes.json());
+          // 后端当前只返回索引状态；开关与阈值由前端持有
+          setRagEnabled(data?.exists ?? true);
+          setRagFiles(
+            data?.exists
+              ? [{ name: 'psychology_knowledge.md', size: 0, type: 'md', modified_at: '' }]
+              : [],
+          );
         }
       } catch (ragErr) {
         console.error('Load RAG config error:', ragErr);
@@ -141,10 +155,7 @@ export function SettingsModal({ open, onClose, apiBase = BASE_URL }: SettingsMod
       try {
         const visionRes = await fetch(`${apiBase}/api/config/vision`);
         if (visionRes.ok) {
-          const visionData = await visionRes.json();
-          if (visionData.success) {
-            // 可以设置 vision 相关配置
-          }
+          unwrap(await visionRes.json());
         }
       } catch (visionErr) {
         console.error('Load Vision config error:', visionErr);

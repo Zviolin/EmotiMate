@@ -2,6 +2,7 @@
 
 运行: python tests/bench/bench_sessions.py
 """
+
 from __future__ import annotations
 
 import json
@@ -14,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from core.sessions import SessionRepository  # noqa: E402
+from core.sessions import SessionRepository
 
 
 def timeit(fn, rounds: int = 50) -> float:
@@ -56,8 +57,20 @@ def build_sessions(n: int) -> str:
             "config_name": "qianfan",
             "name": "",
             "messages": [
-                {"role": "user", "content": "x" * 200, "index": 0, "id": f"s{i}_0000", "qa_id": f"s{i}_qa01"},
-                {"role": "assistant", "content": "y" * 300, "index": 1, "id": f"s{i}_0001", "qa_id": f"s{i}_qa01"},
+                {
+                    "role": "user",
+                    "content": "x" * 200,
+                    "index": 0,
+                    "id": f"s{i}_0000",
+                    "qa_id": f"s{i}_qa01",
+                },
+                {
+                    "role": "assistant",
+                    "content": "y" * 300,
+                    "index": 1,
+                    "id": f"s{i}_0001",
+                    "qa_id": f"s{i}_qa01",
+                },
             ],
         }
         Path(d, f"s{i}.json").write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
@@ -69,7 +82,8 @@ def main() -> None:
     print("-" * 60)
     for n in (10, 100, 1000):
         d = build_sessions(n)
-        old_ms = timeit(lambda: old_list_sessions(d), rounds=20)
+        # 显式绑定 d，避免 lambda 捕获循环变量（B023）
+        old_ms = timeit(lambda dir=d: old_list_sessions(dir), rounds=20)
 
         repo = SessionRepository(Path(d), cache_size=128)
         repo.list()  # 预热索引

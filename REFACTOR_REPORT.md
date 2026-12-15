@@ -506,3 +506,27 @@ cd ../python_server && python tests/bench/bench_sessions.py
   回聊天页仍在同一会话；侧栏切换会话后聊天页显示对应内容
 
 全量 E2E 36 个通过（原 31 + 新增 5）。
+
+### 2026-12-15 补充：千帆配置接入 + 三个阻塞性缺陷
+
+配置：通过 `/api/config/llm/add` 写入千帆（`deepseek-v4.1-flash`，
+`https://qianfan.baidubce.com/v2/tokenplan/personal`），并 `active` 设为 qianfan。
+VRM 界面实测问答通过（千帆 200 → 逐句 TTS → FDM 表情 → 气泡 + 历史入库）。
+
+修掉的三个缺陷：
+
+1. **设置面板配置列表永远为空**：前端判断 `llmData.success`，后端返回
+   `{code:'ok', data:{list}}` 信封，条件永假 → LLM / RAG / Vision 三块配置
+   从来没加载成功过。新增 `unwrap()` 统一拆信封，`active` 改读每项的 `active` 标记。
+2. **`/api/config/llm/update` 实际执行 delete**：设置面板保存文本设置
+   （max_tokens）时会把当前 LLM 配置**删掉**。改为真正的局部更新，缺失字段保留原值。
+3. **首轮对话气泡被冲掉**：`session_id` 回写 store 触发 Viewer 的历史加载 effect，
+   清空 messages 并覆盖成刚保存的历史，流式气泡消失（表现为"提问后无回复"）。
+   用 `streamingSessionIdRef` 标记自己正在生成的会话，跳过该次重载。
+
+其他：`compat.py` 三处 `from main import app` 改为 `request.app`（测试用
+`create_app()` 时取不到 state）；测试 fixture 隔离 `config_dir`，不再改写开发机
+`config/llm_config.json`；`llm_service` 不再用环境变量强制覆盖用户选择的 active 配置。
+
+新增测试：后端 `TestLLMConfig` 5 个（含"update 不能删配置"回归），
+后端 74 passed；E2E `immersive-demo.spec.ts` 真实千帆问答 + 全量 40 passed。

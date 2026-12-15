@@ -1,4 +1,5 @@
 """基础设施装配测试：可插拔会话存储 / Redis 缓存语义 / MinIO 回源 / FDM 微服务。"""
+
 from __future__ import annotations
 
 import asyncio
@@ -18,9 +19,7 @@ class FakeStore:
         self.write_calls = 0
 
     def load_index(self):
-        return {
-            sid: s.summary() for sid, s in self.sessions.items()
-        }
+        return {sid: s.summary() for sid, s in self.sessions.items()}
 
     def load(self, session_id):
         s = self.sessions.get(session_id)
@@ -130,7 +129,10 @@ class TestSessionRepositoryBackends:
         s.append("user", "x")
         repo.save(s)
         assert (tmp_path / "s" / f"{s.session_id}.json").is_file()
-        assert SessionRepository(sessions_dir=tmp_path / "s").get(s.session_id).messages[0].content == "x"
+        assert (
+            SessionRepository(sessions_dir=tmp_path / "s").get(s.session_id).messages[0].content
+            == "x"
+        )
 
 
 class TestObjectStorageIntegration:

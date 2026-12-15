@@ -38,6 +38,8 @@ export interface UseEmotiChatReturn {
   stopAllPlayback: () => void;
   /** 重新拉取 VRM 列表（上传新模型后调用） */
   refreshVRMList: () => void;
+  /** 本 hook 正在流式生成的会话 id（Viewer 用它跳过重复的历史加载） */
+  streamingSessionIdRef: React.MutableRefObject<string | null>;
 }
 
 export function useEmotiChat(): UseEmotiChatReturn {
@@ -83,6 +85,8 @@ export function useEmotiChat(): UseEmotiChatReturn {
   const [inputText, setInputText] = useState('');
   const [isPaused, setIsPaused] = useState(false);
   const [currentAudioDuration, setCurrentAudioDuration] = useState<number>(0);
+  /** 本 hook 正在流式生成、且已经属于 currentSessionId 的会话（用于避免历史加载把气泡冲掉） */
+  const streamingSessionIdRef = useRef<string | null>(null);
 
   const streamReaderRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
   // 会话 ID 与全局 store 共享：聊天页 / 沉浸页看到的是同一份记录。
@@ -1001,7 +1005,9 @@ export function useEmotiChat(): UseEmotiChatReturn {
 
               if (parsed.type === 'session_id' && parsed.session_id) {
                 currentSessionIdRef.current = parsed.session_id;
-                // 同步到全局 store：侧栏刷新、切回聊天页时继续同一会话
+                // 标记「这个会话的消息由本 hook 正在生成」：
+                // 回写 store 会触发 Viewer 的历史加载 effect，若不清空会把流式气泡冲掉
+                streamingSessionIdRef.current = parsed.session_id;
                 useUIStore.getState().setCurrentSessionId(parsed.session_id);
               }
             } catch (e) {
@@ -1247,5 +1253,6 @@ export function useEmotiChat(): UseEmotiChatReturn {
     stopExpression,
     stopAllPlayback,
     refreshVRMList: () => loadVRMList(true),
+    streamingSessionIdRef,
   };
 }

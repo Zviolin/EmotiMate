@@ -1,4 +1,5 @@
 """千帆客户端的离线单元测试（不调真实 API）。"""
+
 from __future__ import annotations
 
 import json

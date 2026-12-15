@@ -2,6 +2,7 @@
 
 不依赖外部网络的模块用真实调用；依赖模型的用可用性检查。
 """
+
 from __future__ import annotations
 
 import pytest
@@ -19,7 +20,9 @@ class TestTTS:
         from ml.tts import TTSEngine
 
         engine = TTSEngine()
-        result = await engine.synthesize("你好，我是情感陪护助手。", emotion="gentle", output_dir=tmp_path)
+        result = await engine.synthesize(
+            "你好，我是情感陪护助手。", emotion="gentle", output_dir=tmp_path
+        )
         assert result.audio_path
         from pathlib import Path
 
@@ -72,7 +75,15 @@ class TestVision:
         """中立分高时，悲伤分应被压制（防假悲伤）。"""
         from ml.vision import VisionEngine
 
-        raw = {"neutral": 60, "sad": 20, "happy": 10, "angry": 5, "fear": 3, "surprise": 2, "disgust": 0}
+        raw = {
+            "neutral": 60,
+            "sad": 20,
+            "happy": 10,
+            "angry": 5,
+            "fear": 3,
+            "surprise": 2,
+            "disgust": 0,
+        }
         adj = VisionEngine.calibrate(raw)
         assert adj["sad"] < raw["sad"]
 
@@ -80,7 +91,15 @@ class TestVision:
         """开心与愤怒同时高时，愤怒应被放大（防咬牙变开心）。"""
         from ml.vision import VisionEngine
 
-        raw = {"happy": 50, "angry": 20, "neutral": 10, "sad": 5, "fear": 5, "surprise": 5, "disgust": 5}
+        raw = {
+            "happy": 50,
+            "angry": 20,
+            "neutral": 10,
+            "sad": 5,
+            "fear": 5,
+            "surprise": 5,
+            "disgust": 5,
+        }
         adj = VisionEngine.calibrate(raw)
         assert adj["angry"] > raw["angry"]
         assert adj["happy"] < raw["happy"]
